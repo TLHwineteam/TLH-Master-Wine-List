@@ -1,29 +1,36 @@
 html.manager-mode{
   --ink:#e0f6e5;--muted:#a9c5af;--gold:#83ff9f;--line:#315340;
   --paper:#080d0a;--card:#101913;--dark:#0b130e;
-  --terminal-raised:#142219;--terminal-selected:#203c29;--terminal-error:#ffb5ad;
+  --terminal-raised:#142219;--terminal-selected:#203c29;--terminal-highlight:#599e6d;--terminal-error:#ffb5ad;
   --terminal-font:"SFMono-Regular",Menlo,Consolas,"Liberation Mono","Courier New",monospace;
   color-scheme:dark;
 }
 .manager-mode body{font-family:var(--terminal-font);background:var(--paper)}
 .manager-mode .side{background:var(--dark);border-right:1px solid var(--line)}
-.manager-mode .sidebar-identity{border-color:var(--line)}
+.manager-mode .sidebar-identity{border-color:var(--line);margin-bottom:15px}
 .manager-mode .sidebar-identity .brand{color:var(--gold);font-family:var(--terminal-font)}
 .manager-mode #wine-list-title{color:var(--ink);font-family:var(--terminal-font);font-size:.87em}
 .manager-mode .sidebar-identity::after{
-  content:"> STAFF CONSOLE";display:block;margin-top:8px;
+  content:"> STAFF CONSOLE" / "";display:block;margin-top:8px;
   color:var(--gold);font:600 11px/1.35 var(--terminal-font);letter-spacing:.1em;
 }
-html[lang="zh-Hant-HK"].manager-mode .sidebar-identity::after{content:"> 職員控制台"}
+html[lang="zh-Hant-HK"].manager-mode .sidebar-identity::after{content:"> 職員控制台" / ""}
+.manager-mode :is(.nav,.catalogue-toolbar)::before{
+  display:block;margin-bottom:9px;color:var(--muted);
+  font:600 11px/1.35 var(--terminal-font);letter-spacing:.06em;
+}
+.manager-mode .nav::before{content:"$ ls ./categories" / ""}
+.manager-mode .catalogue-toolbar::before{content:"./catalogue" / "";padding-bottom:8px;border-bottom:1px dashed var(--line)}
 .manager-mode .navgroup+.navgroup{margin-top:7px}
 .manager-mode .nav :is(.navcat,.navsub){
-  min-height:44px;border:1px solid var(--line);border-radius:4px;background:var(--card);color:var(--ink)!important;
+  min-height:44px;border:1px solid var(--line);border-radius:2px;background:var(--card);color:var(--ink)!important;
 }
-.manager-mode .nav .nav-featured{border-inline-start:3px solid #599e6d}
+.manager-mode .nav .nav-featured{border-inline-start:3px solid var(--terminal-highlight)}
 .manager-mode .nav :is(.navcat,.navsub):is(.active,:hover){
   background:var(--terminal-selected)!important;border-color:var(--gold);color:var(--gold)!important;
 }
-.manager-mode .subnav{margin-top:5px}
+.manager-mode .nav :is(.navcat,.navsub).active{box-shadow:inset 3px 0 var(--gold)}
+.manager-mode .subnav{margin-top:5px;border-color:var(--line);border-inline-start-style:dashed}
 .manager-mode .subnav button+button{margin-top:4px}
 .manager-mode .navcat .chev{color:var(--gold)}
 .manager-mode .status{
@@ -36,7 +43,7 @@ html[lang="zh-Hant-HK"].manager-mode .sidebar-identity::after{content:"> 職員�
 .marker-clear-all,.format-btn,.glass-quantity,.seat-btn,.page-subcategory-option){
   min-height:44px;border:1px solid var(--line);border-radius:4px;background:var(--terminal-raised);color:var(--ink);
 }
-.manager-mode .status .staff-mode-btn.unlocked{border-color:#599e6d;color:var(--gold)}
+.manager-mode .status .staff-mode-btn.unlocked{border-color:var(--terminal-highlight);color:var(--gold)}
 .manager-mode .status .phone-font{font-family:inherit}
 .manager-mode .status .lang-toggle span.active,.manager-mode .status .search::placeholder{color:var(--ink)}
 .manager-mode :is(button,input,select,a,[tabindex]):focus-visible{outline:2px solid var(--gold);outline-offset:2px}
@@ -46,7 +53,32 @@ html[lang="zh-Hant-HK"].manager-mode .sidebar-identity::after{content:"> 職員�
 .manager-mode .hero,.manager-mode .wotm-feature,.manager-mode .feature-media{
   background:var(--card);border:1px solid var(--line);border-radius:6px;box-shadow:none;
 }
-.manager-mode .hero{border-inline-start:3px solid var(--gold)}
+.manager-mode .hero{
+  --terminal-hero-inset:clamp(16px,3vw,28px);
+  position:relative;isolation:isolate;overflow:hidden;border-radius:3px;padding:var(--terminal-hero-inset);
+}
+.manager-mode .hero::before{
+  content:"TLH / WINE LIST" / "";display:block;
+  margin:calc(-1 * var(--terminal-hero-inset)) calc(-1 * var(--terminal-hero-inset)) 20px;
+  padding:8px 14px 8px 34px;border-bottom:1px solid var(--line);
+  background:linear-gradient(var(--gold),var(--gold)) 14px center/9px 5px no-repeat,var(--dark);
+  color:var(--muted);font:600 11px/1.25 var(--terminal-font);letter-spacing:.09em;
+}
+.manager-mode .hero::after{
+  content:"";position:absolute;inset:30px 0 0 auto;z-index:-1;width:40%;pointer-events:none;
+  background:repeating-linear-gradient(0deg,transparent 0 15px,var(--line) 15px 16px),
+    repeating-linear-gradient(90deg,transparent 0 15px,var(--line) 15px 16px);
+  mask-image:linear-gradient(90deg,transparent,#000);
+  opacity:.22;
+}
+.manager-mode .hero .kicker::before{content:"> " / ""}
+.manager-mode .hero .kicker::after{
+  content:"";display:inline-block;width:.55em;height:.85em;margin-inline-start:.6em;
+  background:currentColor;vertical-align:-.08em;
+}
+.manager-mode .main .section h3{border-bottom-style:dashed}
+.manager-mode .wotm-feature::before{content:none}
+.manager-mode .feature-image-fallback{color:var(--muted)}
 .manager-mode :is(.hero h2,.wotm-summary h2){font-family:inherit;color:var(--ink)}
 .manager-mode :is(.kicker,.section h3){color:var(--gold)}
 .manager-mode :is(.hero p,.legal,.english-name,.wotm-summary h2 .english-name,.wotm-copy,.wotm-copy p:first-child){color:var(--muted)}
@@ -91,7 +123,7 @@ html[lang="zh-Hant-HK"].manager-mode .sidebar-identity::after{content:"> 職員�
 .manager-mode .page-strip{background:var(--dark);border-color:var(--line);box-shadow:none}
 .manager-mode :is(.page-thumb-page,.page-thumb.active .page-thumb-page){background:var(--card);color:var(--ink);border-color:var(--line)}
 .manager-mode :is(.page-thumb-title,.page-thumb-number){color:inherit;font-family:inherit}
-.manager-mode .page-thumb.active .page-thumb-page{border-color:var(--gold);color:var(--gold)}
+.manager-mode .page-thumb.active .page-thumb-page{border-color:var(--gold);color:var(--gold);box-shadow:0 0 0 1px var(--gold)}
 @media(max-width:600px){
   .manager-mode .status{padding-block:3px}
   .manager-mode .status .lang-toggle{min-width:54px}
