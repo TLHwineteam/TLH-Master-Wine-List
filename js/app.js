@@ -785,6 +785,7 @@ async function showWineAi(wine,category,feedback){
   }
 }
 function bindWineAi(){
+  if(!staffUnlocked())return;
   const lookup=new Map(C.map(category=>{
     const wines=new Map();
     category.sections.forEach(section=>section.items.forEach(wine=>{
