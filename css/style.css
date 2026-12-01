@@ -281,10 +281,8 @@ html[lang="zh-Hant-HK"] .wotm-copy{font-family:"PingFang HK","Microsoft JhengHei
 }
 
 
-/* Text-size controls */
-:root{--font-scale:1}
-html[data-font-size="normal"]{--font-scale:1}
-html[data-font-size="large"]{--font-scale:1.25}
+/* Use the former large reading size from the first paint. */
+:root{--font-scale:1.25}
 .font-controls{display:inline-flex;align-items:center;margin-left:8px;border:1px solid #b68735;border-radius:7px;overflow:hidden;background:#fffaf0;white-space:nowrap}
 .font-btn{width:52px;padding:7px 0;border:0;border-right:1px solid rgba(182,135,53,.38);background:transparent;color:#756a5d;font-size:13px;font-weight:700;line-height:1;cursor:pointer;text-align:center}
 .font-btn:last-child{border-right:0}
@@ -444,16 +442,10 @@ body{font-size:calc(16px * var(--font-scale))}
 @media (max-width:768px){.staff-mode-btn{margin-left:6px;padding:7px 8px}.staff-mode-btn.unlocked{min-width:82px}}
 
 /* Final responsive navigation correction */
-.nav button{
-  font-size:17px !important;
-}
-.navsub{
-  font-size:13px !important;
-}
-html[data-font-size="large"] .nav button{
+html .nav button{
   font-size:19px !important;
 }
-html[data-font-size="large"] .navsub{
+html .navsub{
   font-size:15px !important;
 }
 
@@ -516,7 +508,9 @@ html[lang="zh-Hant-HK"] .side h1{
 }
 
 html[lang="en-GB"] .brand{
-  font-size:calc(24px * var(--font-scale));
+  font-size:clamp(23px,3.2vw,28px);
+  letter-spacing:.09em;
+  white-space:nowrap;
 }
 
 html[lang="en-GB"] .side h1{

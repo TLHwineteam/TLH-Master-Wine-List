@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>PDF · Tin Lung Heen Master Wine List</title>
+  <style>
+    *{box-sizing:border-box}
+    body{margin:0;height:100vh;height:100dvh;display:flex;flex-direction:column;background:#fff7ea;color:#241e19;font:16px system-ui}
+    nav{display:flex;align-items:center;justify-content:space-between;gap:4px;padding:env(safe-area-inset-top) max(6px,env(safe-area-inset-right)) 0 max(6px,env(safe-area-inset-left));background:#211b16;color:#fff4d8}
+    a,button{display:inline-grid;place-items:center;min-height:44px;padding:0 8px;color:inherit;font:inherit}
+    button,input{border:1px solid #aa956f;border-radius:4px;background:transparent;color:inherit;font:inherit}
+    button{min-width:44px;font-size:22px;border:0}
+    button:disabled{opacity:.35}form{display:flex;align-items:center;gap:3px}
+    input{width:3.3em;padding:6px 2px;text-align:center}
+    main{flex:1;min-height:0;overflow:auto;padding-bottom:env(safe-area-inset-bottom)}
+    #sheet{position:relative;width:100%}canvas{display:block;width:100%;height:auto}
+    #text{position:absolute;inset:0;overflow:hidden;text-size-adjust:none;-webkit-text-size-adjust:none;line-height:1}
+    #text :is(span,br){position:absolute;color:transparent;white-space:pre;transform-origin:0 0;cursor:text}
+    #message:not(:empty){padding:12px}#message:empty{display:none}
+  </style>
+</head>
+<body>
+  <nav aria-label="PDF reader">
+    <a href="./?from=pdf">App</a>
+    <form aria-label="Go to page">
+      <button id="prev" type="button" aria-label="Previous page" disabled>‹</button>
+      <input id="number" aria-label="Page number" type="number" min="1" value="1" required disabled>
+      <span id="count"></span>
+      <button id="next" type="button" aria-label="Next page" disabled>›</button>
+    </form>
+    <a id="original" href="TLH-Master-Wine-List.pdf?v=large-print-1">Open PDF</a>
+  </nav>
+  <div id="message" role="status">Loading wine list…</div>
+  <main aria-label="Wine list page"><div id="sheet"></div></main>
+  <noscript>Choose Open PDF to read the wine list.</noscript>
+  <script type="module" src="js/pdf-reader.mjs"></script>
+</body>
+</html>
