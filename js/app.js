@@ -1687,7 +1687,12 @@ function showCatalogueHistory(){
     onChange:entries=>{catalogueHistoryEntries=entries;catalogueHistoryLoading=false;renderCatalogueHistory();},
     onError:error=>{
       catalogue.stopHistory();catalogueHistoryEntries=[];catalogueHistoryLoading=false;
-      catalogueHistoryError=String(error.message||error);renderCatalogueHistory();
+      const detail=String(error.message||error);
+      catalogueHistoryError=/permission[_\s-]+denied/i.test(`${error.code??''} ${detail}`)
+        ?catalogueText('Firebase refused access to the private history. Check that you are signed in with the authorised Google account. If you already are, ask the Firebase administrator to check the history read rules.',
+          'Firebase 拒絕讀取私人紀錄。請確認你已使用獲授權的 Google 帳戶登入；如已登入，請聯絡 Firebase 管理員檢查紀錄讀取規則。')+` (${detail})`
+        :detail;
+      renderCatalogueHistory();
     }
   });
 }
