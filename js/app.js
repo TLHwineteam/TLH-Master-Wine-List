@@ -108,11 +108,6 @@ q.before(searchCapsule);searchCapsule.appendChild(q);
 const searchSymbol=document.createElement('span');searchSymbol.className='search-symbol';searchSymbol.setAttribute('aria-hidden','true');
 searchSymbol.innerHTML='<svg viewBox="0 0 24 24" fill="none"><circle cx="10.5" cy="10.5" r="6.5" stroke="currentColor" stroke-width="1.5"/><path d="m15.5 15.5 5 5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>';
 searchCapsule.appendChild(searchSymbol);
-// iPadOS may identify as a desktop Mac, including in Split View.
-if(location.protocol!=='file:'&&(/iPad/.test(navigator.userAgent)||
-    (navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1))){
-  document.querySelector('#pdf-link').href='wine-list-reader.html';
-}
 const pick=(obj,key)=>lang==='zh'&&obj&&obj[key+'Zh']?obj[key+'Zh']:(obj?.[key]??'');
 const ui=()=>lang==='zh'?{brand:'天龍軒',search:'搜尋酒款',selections:'款精選',updated:'更新於',featured:'重點推介',heroTitle:'每月精選佳釀',heroSub:'精選珍稀佳釀，細味酒莊與年份故事',legal:'所有價格均以港幣計算，另收加一服務費。售價超過港幣10,000元的酒款均按現況出售，開瓶後恕不退換。',legalGeneral:'所有價格均以港幣計算，另收加一服務費。所有酒款均經品質檢查。售價超過港幣10,000元的酒款均按現況出售，開瓶後恕不退換。',noFeature:'暫未有精選酒款。'}:{brand:'Tin Lung Heen',search:'Search wines',selections:'selections',updated:'Updated',featured:'Featured selection',heroTitle:'Wine of the Month',heroSub:'A rare bottle selected for a closer look',legal:'All prices are in HK$ and subject to 10% service charge. Wines priced over HK$10,000 are sold "AS-IS"; no return or refund after the wine is opened.',legalGeneral:'All prices are in HK$ and subject to 10% service charge. All wines are inspected for quality. Wines priced over HK$10,000 are sold "AS-IS"; no return or refund after the wine is opened.',noFeature:'No featured wine found.'};
 const langToggle=document.createElement('button');langToggle.type='button';langToggle.className='lang-toggle';meta.insertAdjacentElement('afterend',langToggle);
@@ -1003,16 +998,6 @@ function bindWineSelection(){
 const PRE_SOMMELIER_IDS=new Set(['c0','c3','c4','c5']);
 const GROUPS={
 
-c2:[
-  {name:'Champagne & Grower Sparkling',nameZh:'香檳及小農氣泡葡萄酒',sections:['Champagne','Grower Sparkling']},
-  {name:'White',nameZh:'白葡萄酒',sections:['White']},
-  {name:'Rose',nameZh:'粉紅葡萄酒',sections:['Rose']},
-  {name:'Red',nameZh:'紅葡萄酒',sections:['Red']},
-  {name:'Dessert',nameZh:'甜葡萄酒',sections:['Dessert']},
-  {name:'Chinese Baijiu & Huadiaojiu',nameZh:'中國白酒及花雕酒',sections:['Chinese Baijiu & Huadiaojiu']},
-  {name:'Alcohol-removed Wine',nameZh:'無酒精葡萄酒',sections:['Alcohol-removed Wine']}
-],
-
 c6:[
   {name:'Vintage Champagne',nameZh:'年份香檳',sections:['Vintage Champagne']},
   {name:'White Burgundy & Bordeaux',nameZh:'勃艮第及波爾多白酒',sections:['White']},
@@ -1108,7 +1093,7 @@ c7:[
 function navChildren(c){
  if(PRE_SOMMELIER_IDS.has(c.id))return [];
  if(GROUPS[c.id])return GROUPS[c.id];
- // After Sommelier Selection, a page unfolds only when it genuinely has multiple sections.
+ // Ungrouped pages use the catalogue's section names and order.
  if(c.sections.length>1)return c.sections.map(s=>({name:s.name,nameZh:s.nameZh,sections:[s.name]}));
  return [];
 }
