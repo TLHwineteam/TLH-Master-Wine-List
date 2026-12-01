@@ -1,12 +1,8 @@
 let catalogue=null,catalogueError='',catalogueUIReady=false,catalogueToolbar,catalogueDialog;
 let stockDatabase=null,catalogueAuth=null,catalogueConnected=false,catalogueManager=false,catalogueBusy=false;
-const MANAGER_AVATAR_KEY='tlh-manager-avatar-v2';
-let managerAvatarError='';
 try{catalogue=new WineCatalogue(window.WINE_DATA,localStorage);if(catalogue.cacheError)catalogueError='Offline cache unavailable. Reconnect to load the authoritative Firebase catalogue.';}
 catch(error){catalogueError=String(error.message||error);console.error('Catalogue could not be loaded:',error);}
 let C=catalogue?catalogue.getData():window.WINE_DATA;
-let animationLibrary=null,animationCloudSprites=null;
-const headingSphereMotion=window.matchMedia('(prefers-reduced-motion: reduce)');
 const phoneLayout=window.matchMedia('(any-pointer:coarse) and (max-width:600px), (any-pointer:coarse) and (max-height:500px)');
 let searchRenderTimer=0;
 let updatedAt=null,updateDateUnavailable=false;let current=C[0].id;const nav=document.querySelector('#nav'),main=document.querySelector('#main'),q=document.querySelector('#q'),st=document.querySelector('#st'),meta=document.querySelector('#meta');const esc=s=>String(s??'').replace(/[&<>"']/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));const n=c=>c.sections.reduce((a,s)=>a+s.items.length,0);
@@ -106,9 +102,6 @@ navToggle.addEventListener('click',()=>{navigationHidden=!navigationHidden;local
 let lang=localStorage.getItem('wineListLanguage')==='zh'?'zh':'en';
 const searchCapsule=document.createElement('div');searchCapsule.className='search-capsule';
 q.before(searchCapsule);searchCapsule.appendChild(q);
-const searchSymbol=document.createElement('span');searchSymbol.className='search-symbol';searchSymbol.setAttribute('aria-hidden','true');
-searchSymbol.innerHTML='<svg viewBox="0 0 24 24" fill="none"><circle cx="10.5" cy="10.5" r="6.5" stroke="currentColor" stroke-width="1.5"/><path d="m15.5 15.5 5 5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>';
-searchCapsule.appendChild(searchSymbol);
 const pick=(obj,key)=>lang==='zh'&&obj&&obj[key+'Zh']?obj[key+'Zh']:(obj?.[key]??'');
 const ui=()=>lang==='zh'?{brand:'天龍軒',search:'搜尋酒款',selections:'款精選',updated:'更新於',featured:'重點推介',heroTitle:'每月精選佳釀',heroSub:'精選珍稀佳釀，細味酒莊與年份故事',legal:'所有價格均以港幣計算，另收加一服務費。售價超過港幣10,000元的酒款均按現況出售，開瓶後恕不退換。',legalGeneral:'所有價格均以港幣計算，另收加一服務費。所有酒款均經品質檢查。售價超過港幣10,000元的酒款均按現況出售，開瓶後恕不退換。',noFeature:'暫未有精選酒款。'}:{brand:'Tin Lung Heen',search:'Search wines',selections:'selections',updated:'Updated',featured:'Featured selection',heroTitle:'Wine of the Month',heroSub:'A rare bottle selected for a closer look',legal:'All prices are in HK$ and subject to 10% service charge. Wines priced over HK$10,000 are sold "AS-IS"; no return or refund after the wine is opened.',legalGeneral:'All prices are in HK$ and subject to 10% service charge. All wines are inspected for quality. Wines priced over HK$10,000 are sold "AS-IS"; no return or refund after the wine is opened.',noFeature:'No featured wine found.'};
 const pdfLink=document.querySelector('#pdf-link');
@@ -200,384 +193,21 @@ langToggle.onclick=()=>{lang=lang==='zh'?'en':'zh';localStorage.setItem('wineLis
 const STAFF_SESSION_KEY='wineListStaffUnlockedUntil';
 const STAFF_SESSION_MS=8*60*60*1000;
 const STAFF_PASSWORD='Marco';
-const managerLightField=document.createElement('div');
-managerLightField.className='manager-light-field';
-managerLightField.setAttribute('aria-hidden','true');
-managerLightField.innerHTML='<span class="light-ribbon"></span><span class="light-ribbon light-ribbon-pink"></span><span class="light-ribbon light-ribbon-prism"></span><span class="nebula-layer"></span><span class="nebula-layer nebula-layer-ice"></span><span class="celestial-bloom"></span>';
-const lightDepthField=document.createElement('div');
-lightDepthField.className='light-depth-field';
-for(let index=0;index<3;index++){
-  const wave=document.createElement('span');
-  wave.className='depth-wave'+(index===1?' depth-wave-recede':'');
-  wave.style.setProperty('--depth-delay',`${-index*4.3}s`);
-  lightDepthField.appendChild(wave);
-}
-const depthColours=['#6cf5ff','#ff63cf','#ac8cff','#ffb976'];
-for(let index=0;index<24;index++){
-  const star=document.createElement('span');
-  const angle=index*137.508*Math.PI/180,radius=14+(index%5)*6;
-  star.className='depth-star'+(index%4===0?' depth-star-recede':'');
-  star.style.setProperty('--star-x',`${(Math.cos(angle)*radius).toFixed(2)}vmin`);
-  star.style.setProperty('--star-y',`${(Math.sin(angle)*radius).toFixed(2)}vmin`);
-  star.style.setProperty('--star-angle',`${index*137.508}deg`);
-  star.style.setProperty('--star-colour',depthColours[index%depthColours.length]);
-  star.style.setProperty('--depth-duration',`${7.5+(index%5)*.8}s`);
-  star.style.setProperty('--depth-delay',`${-index*1.13}s`);
-  lightDepthField.appendChild(star);
-}
-managerLightField.appendChild(lightDepthField);
-document.body.prepend(managerLightField);
-const managerDataCanvas=document.createElement('canvas');
-managerDataCanvas.className='manager-data-flow';
-managerDataCanvas.setAttribute('aria-hidden','true');
-managerLightField.appendChild(managerDataCanvas);
-let managerDataFrame=0,managerDataContext=null;
-let managerDataScene=null;
-let wheelCorePaintedAt=-Infinity,wheelCoreContext=null,wheelCoreGlow=null;
-let wheelAuraContext=null,wheelAuraGradient=null,wheelAuraSprites=null;
-let managerScrollPaused=false,managerScrollTimer=0;
-function releaseWheelCore(){
-  const canvas=document.querySelector('.wheel-core canvas');
-  if(canvas)canvas.width=canvas.height=1;
-  const aura=document.querySelector('.wheel-aura');
-  if(aura)aura.width=aura.height=1;
-  wheelAuraSprites?.forEach(sprite=>{sprite.width=sprite.height=1;});
-  wheelAuraSprites=null;
-  wheelCoreContext=null;wheelCoreGlow=null;wheelAuraContext=null;wheelAuraGradient=null;
-  wheelCorePaintedAt=-Infinity;
-}
-function drawWheelAura(phase,phone){
-  const canvas=document.querySelector('.wheel-aura');
-  if(!canvas)return;
-  if(!wheelAuraContext){
-    wheelAuraContext=canvas.getContext('2d');
-    if(!wheelAuraContext)throw new Error('Cosmic wheel corona: 2D canvas is unavailable');
-  }
-  const context=wheelAuraContext,size=phone?128:256;
-  if(canvas.width!==size){
-    canvas.width=canvas.height=size;context.setTransform(size/128,0,0,size/128,0,0);
-    wheelAuraGradient=context.createLinearGradient(14,64,114,64);
-    wheelAuraGradient.addColorStop(0,'#ff35df');wheelAuraGradient.addColorStop(.45,'#a57aff');
-    wheelAuraGradient.addColorStop(.7,'#c4f5ff');wheelAuraGradient.addColorStop(1,'#00dcff');
-  }
-  if(!wheelAuraSprites){
-    wheelAuraSprites=['41,204,255','226,57,255'].map(rgb=>{
-      const sprite=document.createElement('canvas');sprite.width=sprite.height=32;
-      const paint=sprite.getContext('2d');
-      if(!paint)throw new Error('Cosmic wheel corona mist: 2D canvas is unavailable');
-      const glow=paint.createRadialGradient(16,16,0,16,16,16);
-      glow.addColorStop(0,`rgba(${rgb},.8)`);glow.addColorStop(.35,`rgba(${rgb},.4)`);
-      glow.addColorStop(1,`rgba(${rgb},0)`);
-      paint.fillStyle=glow;paint.fillRect(0,0,32,32);return sprite;
-    }).filter(Boolean);
-  }
-  const t=phase*.001,puffs=phone?12:24;
-  context.clearRect(0,0,128,128);
-  if(wheelAuraSprites.length===2)for(let index=0;index<puffs;index++){
-    const angle=index/puffs*Math.PI*2+t*.18;
-    const breath=.5+.5*Math.sin(t*.7+index*1.9),radius=52+breath*2;
-    context.save();context.translate(64+Math.cos(angle)*radius,64+Math.sin(angle)*radius);
-    context.rotate(angle+Math.sin(t*.4+index)*.7);
-    context.globalAlpha=.35+breath*.3;
-    context.drawImage(wheelAuraSprites[Math.cos(angle)>0?0:1],-9,-7,18,14+breath*6);
-    context.restore();
-  }
-  context.strokeStyle=wheelAuraGradient;
-  for(let arc=0;arc<3;arc++){
-    const start=-t*.32+arc*Math.PI*2/3;
-    context.globalAlpha=.16;context.lineWidth=5;
-    context.beginPath();context.arc(64,64,51,start,start+Math.PI*.57);context.stroke();
-    context.globalAlpha=.95;context.lineWidth=.9;context.stroke();
-    context.strokeStyle='#e6fbff';context.globalAlpha=.8;context.lineWidth=.7;
-    context.beginPath();context.arc(64,64,51,start+.2,start+.38);context.stroke();
-    context.strokeStyle=wheelAuraGradient;
-  }
-  context.globalAlpha=1;
-}
-function drawWheelCore(time,phase,active=false){
-  const canvas=document.querySelector('.wheel-core canvas');
-  if(!canvas)return;
-  const phone=phoneLayout.matches,size=phone?64:128;
-  if(!headingSphereMotion.matches&&time-wheelCorePaintedAt<1000/(phone&&!active?12:30))return;
-  if(!wheelCoreContext){
-    wheelCoreContext=canvas.getContext('2d');
-    if(!wheelCoreContext)throw new Error('Cosmic wheel filament ring: 2D canvas is unavailable');
-  }
-  const context=wheelCoreContext;
-  if(canvas.width!==size){
-    canvas.width=canvas.height=size;context.setTransform(size/64,0,0,size/64,0,0);
-    wheelCoreGlow=context.createRadialGradient(32,32,1,32,32,32);
-    wheelCoreGlow.addColorStop(0,'rgba(0,101,255,.3)');
-    wheelCoreGlow.addColorStop(.7,'rgba(0,125,255,.5)');
-    wheelCoreGlow.addColorStop(1,'rgba(0,90,255,0)');
-  }
-  wheelCorePaintedAt=time;
-  const t=phase*.001,count=phone?14:28;
-  context.clearRect(0,0,64,64);context.fillStyle=wheelCoreGlow;context.fillRect(0,0,64,64);
-  for(let index=0;index<count;index++){
-    const angle=index*2.39996+t*.35;
-    const radius=21+Math.sin(index*1.7+t*.8)*2;
-    const minor=radius*(.86+.1*Math.sin(index*.7-t*.6));
-    const travel=t*(.55+index%3*.12)+index*.83;
-    context.lineWidth=.35+(index%4)*.08;
-    context.strokeStyle=index%3?'rgba(152,218,255,.5)':'rgba(238,251,255,.8)';
-    context.beginPath();context.ellipse(32,32,radius,minor,angle,0,Math.PI*2);context.stroke();
-    const x=Math.cos(travel)*radius,y=Math.sin(travel)*minor;
-    context.fillStyle='#edfbff';context.beginPath();
-    context.arc(32+x*Math.cos(angle)-y*Math.sin(angle),32+x*Math.sin(angle)+y*Math.cos(angle),.65,0,Math.PI*2);
-    context.fill();
-  }
-  const bands=phone?3:5,particles=phone?32:64;
-  for(let band=0;band<bands;band++){
-    const alpha=.8-band*.12;
-    context.fillStyle=band%2?`rgba(166,151,255,${alpha})`:`rgba(255,115,223,${alpha})`;
-    for(let index=0;index<particles;index++){
-      const angle=index/particles*Math.PI*2-t*.22+band*.035;
-      const ripple=(Math.sin(angle*3-t*1.3)+Math.sin(angle*5+t*.8))*(.55+band*.18);
-      const radius=24.5+band*.9+ripple;
-      context.beginPath();
-      context.arc(32+Math.cos(angle)*radius,32+Math.sin(angle)*radius,.42+(1-band/bands)*.18,0,Math.PI*2);
-      context.fill();
-    }
-  }
-  context.lineWidth=.6;
-  for(let arc=0;arc<2;arc++){
-    context.strokeStyle=arc?'rgba(181,180,255,.85)':'rgba(255,197,245,.9)';
-    const start=-t*.4+arc*Math.PI;
-    context.beginPath();context.arc(32,32,24.2,start,start+Math.PI*.9);context.stroke();
-  }
-  drawWheelAura(phase,phone);
-}
-function startManagerDataFlow(){
-  cancelAnimationFrame(managerDataFrame);managerDataFrame=0;
-  if(document.hidden||!document.documentElement.classList.contains('manager-mode')){
-    managerDataCanvas.width=managerDataCanvas.height=1;
-    managerDataScene=null;
-    releaseWheelCore();
-    return;
-  }
-  if(phoneLayout.matches&&managerScrollPaused)return;
-  if(!managerDataContext){
-    managerDataContext=managerDataCanvas.getContext('2d');
-    if(!managerDataContext){console.error('Manager data-flow background: 2D canvas is unavailable');return;}
-  }
-  const phone=phoneLayout.matches;
-  const touch=window.matchMedia('(any-pointer:coarse)').matches;
-  const viewportWidth=Math.max(1,innerWidth),viewportHeight=Math.max(1,innerHeight);
-  // Keep Retina particles crisp without allocating an unbounded full-screen canvas.
-  const scale=phone?Math.min(1,600/Math.max(viewportWidth,viewportHeight)):
-    Math.min(window.devicePixelRatio||1,2,(touch?2048:2560)/Math.max(viewportWidth,viewportHeight),
-      Math.sqrt(3000000/(viewportWidth*viewportHeight)));
-  const backingWidth=Math.max(1,Math.floor(viewportWidth*scale));
-  const backingHeight=Math.max(1,Math.floor(viewportHeight*scale));
-  const width=phone?Math.max(1,Math.round(viewportWidth*scale)):viewportWidth;
-  const height=phone?Math.max(1,Math.round(viewportHeight*scale)):viewportHeight;
-  const sceneKey=[width,height,backingWidth,backingHeight,phone,touch,headingSphereMotion.matches].join(':');
-  if(managerDataScene?.key===sceneKey){
-    managerDataScene.draw(performance.now());
-    return;
-  }
-  managerDataCanvas.width=phone?width:backingWidth;managerDataCanvas.height=phone?height:backingHeight;
-  wheelCorePaintedAt=-Infinity;
-  const context=managerDataContext,short=Math.min(width,height);
-  context.setTransform(managerDataCanvas.width/width,0,0,managerDataCanvas.height/height,0,0);
-  const columns=phone?32:64,rows=phone?8:16;
-  const colours=phone?['#a69bff','#e38dff','#b0eaff','#f0efff']:
-    ['#00edff','#ff32d5','#8270ff','#ddffff'];
-  const waveRows=Array.from({length:rows},(_,index)=>{
-    const v=index/(rows-1)*2-1;
-    return {v,sine:Math.sin(v*.65),cosine:Math.cos(v*.65),
-      size:1-Math.abs(v)*.28,alpha:1-Math.abs(v)*.5};
-  });
-  const waveColumns=new Float64Array(columns*5);
-  const atmosphere=phone?document.createElement('canvas'):null;
-  if(atmosphere){
-    atmosphere.width=atmosphere.height=192;
-    const paint=atmosphere.getContext('2d');
-    if(paint){
-      [[42,58,'101,219,255'],[129,70,'198,111,255'],[80,140,'255,127,201']].forEach(([x,y,rgb])=>{
-        const glow=paint.createRadialGradient(x,y,0,x,y,76);
-        glow.addColorStop(0,`rgba(${rgb},.8)`);glow.addColorStop(.4,`rgba(${rgb},.3)`);
-        glow.addColorStop(1,`rgba(${rgb},0)`);
-        paint.fillStyle=glow;paint.fillRect(0,0,192,192);
-      });
-    }else console.error('Manager atmosphere texture: 2D canvas is unavailable');
-  }
-  const bubbleSprites=['#ff96c9','#93f8ff','#c6abff'].map(colour=>{
-    const sprite=document.createElement('canvas');
-    sprite.width=sprite.height=128;
-    const paint=sprite.getContext('2d');
-    if(!paint){console.error('Manager bubble texture: 2D canvas is unavailable');return null;}
-    const rim=paint.createRadialGradient(64,64,33,64,64,61);
-    rim.addColorStop(0,'transparent');rim.addColorStop(.7,'rgba(151,115,255,.04)');
-    rim.addColorStop(.87,colour);rim.addColorStop(.95,'rgba(194,130,255,.18)');rim.addColorStop(1,'transparent');
-    paint.fillStyle=rim;paint.fillRect(0,0,128,128);
-    paint.save();paint.beginPath();paint.arc(64,64,56,0,Math.PI*2);paint.clip();
-    const pearl=paint.createRadialGradient(37,25,1,39,30,51);
-    pearl.addColorStop(0,'#f1ffff');pearl.addColorStop(.2,'rgba(153,255,244,.85)');
-    pearl.addColorStop(.48,'rgba(179,142,255,.38)');pearl.addColorStop(1,'transparent');
-    paint.fillStyle=pearl;paint.fillRect(0,0,128,128);
-    const blush=paint.createRadialGradient(92,100,0,92,100,57);
-    blush.addColorStop(0,'rgba(255,235,195,.9)');blush.addColorStop(.25,'rgba(255,127,205,.6)');
-    blush.addColorStop(.65,'rgba(119,134,255,.15)');blush.addColorStop(1,'transparent');
-    paint.fillStyle=blush;paint.fillRect(0,0,128,128);paint.restore();
-    paint.strokeStyle='rgba(236,255,255,.75)';paint.lineWidth=1.2;
-    paint.beginPath();paint.arc(64,64,55,Math.PI*1.12,Math.PI*1.42);paint.stroke();
-    return sprite;
-  }).filter(Boolean);
-  let paintedAt=-Infinity,sceneTime=0;
-  function draw(time){
-    managerDataFrame=0;
-    if(document.hidden||!document.documentElement.classList.contains('manager-mode'))return;
-    if(phone&&managerScrollPaused)return;
-    if(!headingSphereMotion.matches&&time-paintedAt<1000/(phone?24:touch?30:60)){
-      managerDataFrame=requestAnimationFrame(draw);return;
-    }
-    // Resume from the last visual phase instead of jumping by the idle duration.
-    sceneTime+=Number.isFinite(paintedAt)?Math.max(0,Math.min(50,time-paintedAt)):0;
-    paintedAt=time;
-    const t=headingSphereMotion.matches?0:sceneTime*.00024;
-    context.clearRect(0,0,width,height);
-    if(atmosphere){
-      for(let layer=0;layer<3;layer++){
-        const size=Math.min(420,short*1.6);
-        context.save();context.globalAlpha=.7;
-        context.translate(width*(layer%2?.8:.2)+Math.sin(t+layer)*short*.14,
-          height*(.15+layer*.34)+Math.cos(t*.6+layer)*short*.1);
-        context.rotate(t*(layer%2?-.12:.15)+layer*2);
-        context.drawImage(atmosphere,-size/2,-size/2,size,size);context.restore();
-      }
-    }
-    for(let sheet=0;sheet<2;sheet++){
-      const phase=t*(sheet?-.7:1)+sheet*2.7;
-      for(let column=0;column<columns;column++){
-        const u=column/(columns-1),twist=u*Math.PI*2.3+phase,offset=column*5;
-        waveColumns[offset]=u*width;
-        waveColumns[offset+1]=Math.sin(twist);
-        waveColumns[offset+2]=Math.cos(twist);
-        waveColumns[offset+3]=height*(sheet?.66:.34)+waveColumns[offset+1]*short*.16;
-        waveColumns[offset+4]=(.07+.06*(1+Math.cos(u*Math.PI*3-phase)))*short*Math.cos(twist*.65);
-      }
-      for(let row=0;row<rows;row++){
-        const {v,sine,cosine,size,alpha}=waveRows[row];
-        const shiftX=Math.sin(phase*.55+v)*short*.035,shiftY=Math.sin(v*2+phase)*short*.025;
-        context.fillStyle=colours[(row+sheet)%colours.length];
-        for(let column=0;column<columns;column++){
-          const offset=column*5;
-          const depth=waveColumns[offset+1]*cosine+waveColumns[offset+2]*sine;
-          const x=waveColumns[offset]+shiftX,y=waveColumns[offset+3]+v*waveColumns[offset+4]+shiftY;
-          const radius=(.55+(depth+1)*.65)*size;
-          context.globalAlpha=(.16+(depth+1)*.22)*alpha;
-          context.beginPath();context.arc(x,y,radius,0,Math.PI*2);context.fill();
-        }
-      }
-    }
-    context.globalAlpha=1;
-    if(bubbleSprites.length){
-      for(let index=0;index<(phone?6:12);index++){
-        const progress=(t*(.1+index%3*.025)+index*.173)%1;
-        const radius=Math.min(88,short*(.035+(index%4)*.025));
-        const x=(.08+(index*.271)% .84)*width+Math.sin(t*.5+index*2)*short*.055;
-        const y=height+radius-progress*(height+radius*2);
-        const swell=1+Math.sin(t*.7+index)*.08;
-        context.globalAlpha=(phone?.6:.48)*Math.min(1,progress*10,(1-progress)*10);
-        context.drawImage(bubbleSprites[index%bubbleSprites.length],
-          x-radius*swell,y-radius/swell,radius*2*swell,radius*2/swell);
-      }
-      context.globalAlpha=1;
-    }
-    if(!headingSphereMotion.matches)managerDataFrame=requestAnimationFrame(draw);
-  }
-  managerDataScene={key:sceneKey,draw};
-  draw(performance.now());
-}
-window.addEventListener('resize',startManagerDataFlow);
-headingSphereMotion.addEventListener('change',startManagerDataFlow);
-phoneLayout.addEventListener('change',()=>{
-  clearTimeout(managerScrollTimer);managerScrollPaused=false;
-  document.documentElement.classList.remove('manager-scrolling');
-  finishManagerImpacts();startManagerDataFlow();
-  if(animationLibrary?.dialog.open){animationLibrary.reset(false);animationLibrary.layout();animationLibrary.start();}
-});
-window.addEventListener('scroll',()=>{
-  if(!phoneLayout.matches||!document.documentElement.classList.contains('manager-mode'))return;
-  managerScrollPaused=true;document.documentElement.classList.add('manager-scrolling');
-  cancelAnimationFrame(managerDataFrame);managerDataFrame=0;
-  finishManagerImpacts();clearTimeout(managerScrollTimer);
-  managerScrollTimer=setTimeout(()=>{
-    managerScrollPaused=false;document.documentElement.classList.remove('manager-scrolling');
-    startManagerDataFlow();
-  },200);
-},{passive:true,capture:true});
-const managerImpacts=new Set();
-function finishManagerImpacts(){managerImpacts.forEach(finish=>finish());}
-function showManagerImpact(element,event){
-  if(!element||!document.documentElement.classList.contains('manager-mode')||document.hidden||
-    element.querySelector(':scope > .manager-impact'))return;
-  const phone=phoneLayout.matches;
-  if(phone&&(managerScrollPaused||headingSphereMotion.matches))return;
-  if(phone)finishManagerImpacts();
-  const impact=document.createElement('span');
-  impact.className='manager-impact'+(phone?' manager-impact-phone':'');
-  impact.setAttribute('aria-hidden','true');
-  if(!phone)impact.innerHTML='<span class="impact-ring"></span><span class="impact-streak"></span>';
-  if(event){
-    const box=element.getBoundingClientRect();
-    impact.style.setProperty('--impact-x',`${Math.max(0,Math.min(100,(event.clientX-box.left)/Math.max(1,box.width)*100))}%`);
-    impact.style.setProperty('--impact-y',`${Math.max(0,Math.min(100,(event.clientY-box.top)/Math.max(1,box.height)*100))}%`);
-  }
-  element.classList.add('manager-impact-host');
-  element.appendChild(impact);
-  const timeout=setTimeout(finish,phone?600:1400);
-  managerImpacts.add(finish);
-  function finish(){
-    clearTimeout(timeout);
-    impact.remove();
-    element.classList.remove('manager-impact-host');
-    managerImpacts.delete(finish);
-  }
-  impact.addEventListener('animationend',event=>{
-    if(event.target===impact)finish();
-  });
-}
-function showManagerSectionImpact(){
-  if(phoneLayout.matches){showManagerImpact(main.querySelector('.hero'));return;}
-  [main.querySelector('.hero'),nav.querySelector('.navsub.active,.navcat.active'),
-    pageStrip.querySelector('.page-thumb.active .page-thumb-page')].forEach(element=>showManagerImpact(element));
-}
-main.addEventListener('pointerdown',event=>{
-  if(event.button===0)showManagerImpact(event.target.closest('.wine,.wotm-feature'),event);
-},{passive:true});
-const managerEffectsObserver='IntersectionObserver' in window?new IntersectionObserver(entries=>{
-  entries.forEach(entry=>{
-    entry.target.classList.toggle('manager-effect-visible',entry.isIntersecting);
-  });
-},{rootMargin:'96px 0px'}):null;
-if(managerEffectsObserver)document.documentElement.classList.add('manager-effects-ready');
-function observeManagerEffects(){
-  if(!managerEffectsObserver)return;
-  managerEffectsObserver.disconnect();
-  document.querySelectorAll('.hero,.wotm-feature,.wine,.section h3,.navcat,.navsub,.feature-media img')
-    .forEach(element=>managerEffectsObserver.observe(element));
-}
+const guestTheme=createGuestTheme({main,text:(en,zh)=>lang==='zh'?zh:en,isStaff:()=>staffUnlocked(),
+  canPublish:()=>Boolean(catalogueConnected&&catalogueManager&&catalogueAuth?.currentUser)});
 const staffButton=document.createElement('button');staffButton.type='button';staffButton.className='staff-mode-btn';fullscreenButton.after(staffButton);
 const staffDialog=document.createElement('dialog');staffDialog.className='staff-dialog';staffDialog.innerHTML='<form class="staff-dialog-card"><h3 class="staff-dialog-title"></h3><p class="staff-dialog-copy"></p><input class="staff-password" type="password" autocomplete="current-password" spellcheck="false"><p class="staff-error" hidden></p><div class="staff-dialog-actions"><button type="button" class="staff-cancel"></button><button type="submit" class="staff-unlock"></button></div></form>';document.body.appendChild(staffDialog);
-function staffUnlocked(){return Number(localStorage.getItem(STAFF_SESSION_KEY)||0)>Date.now();}
+function staffUnlocked(){return !guestTheme.preview&&Number(localStorage.getItem(STAFF_SESSION_KEY)||0)>Date.now();}
 function updateStaffUI(){
   const unlocked=staffUnlocked();
   const changed=document.documentElement.classList.contains('manager-mode')!==unlocked;
   document.documentElement.classList.toggle('manager-mode',unlocked);
-  document.documentElement.classList.toggle('manager-effects-paused',document.hidden);
-  if(!unlocked||document.hidden)finishManagerImpacts();
   if(unlocked)hideWelcomeCover();
-  animationLibrary?.sync();
-  if(!unlocked&&current===AnimationLibrary.category.id){current=C.find(category=>category.id==='c25')?.id||C[0].id;activeGroup=null;openCat='';}
   staffButton.classList.toggle('unlocked',unlocked);
-  if(unlocked)renderManagerAvatarBadge();
-  else{staffButton.textContent='🔒';}
-  if(!unlocked)staffButton.setAttribute('aria-label',lang==='zh'?'解鎖職員模式':'Unlock staff mode');
+  staffButton.textContent=unlocked?(lang==='zh'?'職員':'STAFF'):'🔒';
+  staffButton.setAttribute('aria-label',unlocked?(lang==='zh'?'鎖定職員模式':'Lock staff mode'):
+    (lang==='zh'?'解鎖職員模式':'Unlock staff mode'));
   staffButton.title=staffButton.getAttribute('aria-label');
-  startManagerDataFlow();
   if(catalogueUIReady){
     updateCatalogueUI();
     if(!unlocked&&catalogueDialog.open)catalogueDialog.close();
@@ -593,252 +223,6 @@ window.addEventListener('storage',event=>{if(event.key===STAFF_SESSION_KEY||even
 window.addEventListener('focus',updateStaffUI);
 window.addEventListener('pageshow',updateStaffUI);
 document.addEventListener('visibilitychange',updateStaffUI);
-function drawCosmicDragonFire(context,frame,phone,pose){
-  if(!pose?.fire)return;
-  const {mouthX,mouthY}=pose;
-  const length=pose.plumeLength,angle=pose.mouthAngle;
-  context.save();context.translate(mouthX,mouthY);context.rotate(angle);
-  const strength=pose.fire,front=frame.phase==='charging'?Math.min(1,(frame.progress-.68)/.32):1;
-  const lead=Math.min(36,length*.28),direction=pose.mouthAngle-angle;
-  const controlX=Math.cos(direction)*lead,controlY=Math.sin(direction)*lead;
-  const path=t=>{
-    const u=1-t;
-    return {x:3*u*u*t*controlX+3*u*t*t*length*.72+t*t*t*length,
-      y:3*u*u*t*controlY+3*u*t*t*controlY*.25,
-      angle:Math.atan2(3*u*u*controlY-4.5*u*t*controlY-.75*t*t*controlY,
-        3*u*u*controlX+6*u*t*(length*.72-controlX)+.84*t*t*length)};
-  };
-  const flow=(t,seed)=>Math.sin(t*9-frame.energy*3+seed)*t*9+
-    Math.sin(t*21-frame.energy*5+seed*.7)*t*4;
-  for(let puff=0;puff<(phone?7:12);puff++){
-    const t=(puff*.618+frame.energy*.7)%1;
-    if(t>front)continue;
-    const point=path(t),radius=(8+t*43)*strength,x=point.x,y=point.y+flow(t,puff)+Math.sin(puff*4)*t*22;
-    const smoke=context.createRadialGradient(x,y,0,x,y,radius);
-    smoke.addColorStop(0,`rgba(24,36,59,${strength*.18})`);
-    smoke.addColorStop(.55,`rgba(51,66,89,${strength*.08})`);smoke.addColorStop(1,'rgba(8,12,24,0)');
-    context.fillStyle=smoke;context.beginPath();context.arc(x,y,radius,0,Math.PI*2);context.fill();
-  }
-  context.globalCompositeOperation='screen';
-  const sprites=prepareAnimationCloudSprites(phone),puffs=phone?30:54;
-  if(sprites.length===4)for(let puff=0;puff<puffs;puff++){
-    const t=(puff/puffs+frame.energy*(.85+puff%3*.13))%1;
-    if(t>front)continue;
-    const radius=(5+t**.8*(24+puff%5*3))*strength;
-    const point=path(t),y=point.y+flow(t,puff*.7)+Math.sin(puff*2.39+frame.energy*.6)*t*25;
-    context.save();context.translate(point.x,y);context.rotate(point.angle+Math.sin(puff+frame.energy*.8)*.45);
-    context.globalAlpha=strength*Math.sin(Math.PI*t)**.6*.7*Math.min(1,(front-t)*12);
-    context.drawImage(sprites[puff%2],-radius*1.6,-radius,radius*3.2,radius*2);
-    if(puff%3===0){
-      context.globalCompositeOperation='lighter';context.globalAlpha*=.8;
-      context.drawImage(sprites[puff%2],-radius*.75,-radius*.48,radius*1.5,radius*.96);
-    }
-    context.restore();
-  }
-  context.globalCompositeOperation='lighter';context.lineCap='round';
-  const heat=context.createRadialGradient(0,0,0,0,0,13);
-  heat.addColorStop(0,`rgba(245,254,255,${strength*.95})`);
-  heat.addColorStop(.3,`rgba(143,235,255,${strength*.5})`);heat.addColorStop(1,'rgba(72,157,255,0)');
-  context.fillStyle=heat;context.fillRect(-13,-13,26,26);
-  for(let strand=0;strand<(phone?10:18);strand++){
-    const start=(strand*.618+frame.energy*1.2)%1,end=Math.min(front,start+.09+strand%4*.025);
-    if(start>=end)continue;
-    const colour=strand%3===0?'202,247,255':'99,184,255';
-    const first=path(start),last=path(end),wisp=context.createLinearGradient(first.x,first.y,last.x,last.y);
-    wisp.addColorStop(0,`rgba(${colour},0)`);wisp.addColorStop(.45,`rgba(${colour},${strength*.36})`);
-    wisp.addColorStop(1,`rgba(${colour},0)`);context.strokeStyle=wisp;
-    context.lineWidth=(.5+strand%4*.45)*strength;
-    context.beginPath();
-    for(let step=0;step<=12;step++){
-      const t=start+(end-start)*step/12;
-      const point=path(t),y=point.y+flow(t,strand*.8)+Math.sin(strand*2.39+frame.energy*.6)*t*18+
-        Math.sin(t*37-frame.energy*7+strand)*t*3;
-      if(step===0)context.moveTo(point.x,y);else context.lineTo(point.x,y);
-    }
-    context.stroke();
-  }
-  for(let ember=0;ember<(phone?32:64);ember++){
-    const t=(ember*.618+frame.energy*(1.4+ember%3*.2))%1;
-    if(t>front)continue;
-    const point=path(t),x=point.x,y=point.y+flow(t,ember)+Math.sin(ember*7+frame.energy*.8)*t*24;
-    context.strokeStyle=`rgba(${ember%9===0?'255,218,168':'182,242,255'},${strength*Math.sin(Math.PI*t)*.48})`;
-    context.lineWidth=.45;context.beginPath();context.moveTo(x,y);context.lineTo(x-1.5-t*2,y);context.stroke();
-  }
-  context.restore();
-}
-function prepareAnimationCloudSprites(phone){
-  if(animationCloudSprites)return animationCloudSprites;
-  const size=phone?256:384,noise=new Float32Array(size*size);
-  let seed=7319,weight=.5;
-  const random=()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296;};
-  for(let cell=64;cell>=2;cell/=2){
-    const side=size/cell+1,grid=Float32Array.from({length:side*side},random);
-    for(let y=0;y<side;y++)grid[y*side+side-1]=grid[y*side];
-    for(let x=0;x<side;x++)grid[(side-1)*side+x]=grid[x];
-    for(let y=0;y<size;y++)for(let x=0;x<size;x++){
-      const gx=Math.floor(x/cell),gy=Math.floor(y/cell),fx=x/cell-gx,fy=y/cell-gy;
-      const tx=fx*fx*(3-2*fx),ty=fy*fy*(3-2*fy),offset=gy*side+gx;
-      const a=grid[offset]*(1-tx)+grid[offset+1]*tx;
-      const b=grid[offset+side]*(1-tx)+grid[offset+side+1]*tx;
-      noise[y*size+x]+=(a*(1-ty)+b*ty)*weight;
-    }
-    weight*=.5;
-  }
-  animationCloudSprites=Array.from({length:4},(_,index)=>{
-    const sprite=document.createElement('canvas');sprite.width=sprite.height=size;
-    const paint=sprite.getContext('2d');
-    if(!paint){console.error('Animation plasma texture: 2D canvas is unavailable');return null;}
-    const image=paint.createImageData(size,size);
-    for(let y=0;y<size;y++)for(let x=0;x<size;x++){
-      const grain=noise[((y+index*47)%size)*size+(x+index*61)%size];
-      const radius=Math.hypot((x-(size-1)/2)/(size/2),(y-(size-1)/2)/(size/2));
-      const envelope=Math.max(0,Math.min(1,(.94+(grain-.5)*.5-radius)*3.5));
-      const density=Math.max(0,Math.min(1,(grain-.22)*1.8)),light=density**2;
-      const offset=(y*size+x)*4;
-      image.data[offset]=index===2?65+light*130:12+light*120;
-      image.data[offset+1]=index===2?30+light*120:75+light*150;
-      image.data[offset+2]=190+light*65;
-      image.data[offset+3]=255*envelope**1.5*density*.7;
-    }
-    paint.putImageData(image,0,0);
-    return sprite;
-  }).filter(Boolean);
-  return animationCloudSprites;
-}
-function drawCosmicBlastCloud(context,frame,phone){
-  const {phase,progress}=frame,burst=phase==='burst';
-  const reform=progress*progress*(3-2*progress);
-  const expansion=burst?1-(1-progress)**3:1-reform*.88;
-  const fade=burst?Math.sin(Math.PI*(.14+progress*.64)):Math.sin(Math.PI*.78)*(1-progress)**1.5;
-  const sprites=prepareAnimationCloudSprites(phone),puffs=phone?18:30;
-  context.save();context.globalCompositeOperation='source-over';
-  const shadow=context.createRadialGradient(90,78,8,90,78,320*expansion);
-  shadow.addColorStop(0,`rgba(5,12,39,${fade*.62})`);
-  shadow.addColorStop(.55,`rgba(8,16,48,${fade*.35})`);
-  shadow.addColorStop(1,'rgba(8,16,48,0)');
-  context.fillStyle=shadow;context.fillRect(90-320*expansion,78-320*expansion,640*expansion,640*expansion);
-  context.globalCompositeOperation='screen';
-  if(sprites.length===4)for(let puff=0;puff<puffs;puff++){
-    const angle=puff*2.39996;
-    const distance=(35+(puff*37%185))*expansion;
-    const radius=(64+puff%5*21)*(.25+expansion*.85);
-    context.save();context.translate(90+Math.cos(angle)*distance,78+Math.sin(angle)*distance*.87);
-    context.rotate(angle);context.globalAlpha=fade*(puff%3===0?.85:.65);
-    context.drawImage(sprites[puff%4],-radius,-radius*.76,radius*2,radius*1.52);
-    context.restore();
-  }
-  const steps=phone?256:512;
-  for(let shell=0;shell<(phone?2:3);shell++){
-    const radius=(120+shell*65)*expansion,turn=0;
-    for(let segment=0;segment<steps;segment+=8){
-      context.beginPath();
-      for(let point=segment;point<=segment+8;point++){
-        const angle=point/steps*Math.PI*2;
-        const wrinkle=1+.1*Math.sin(angle*7+shell)+.055*Math.sin(angle*17-shell*2)+.025*Math.sin(angle*39+shell);
-        const x=90+Math.cos(angle+turn)*radius*wrinkle,y=78+Math.sin(angle+turn)*radius*wrinkle*.87;
-        if(point===segment)context.moveTo(x,y);else context.lineTo(x,y);
-      }
-      const light=(.5+.5*Math.sin(segment*.16+shell*3))**2;
-      context.strokeStyle=`rgba(128,220,255,${fade*(.015+light*.25)})`;
-      context.lineWidth=.35+light*.45;context.stroke();
-    }
-  }
-  context.globalCompositeOperation='lighter';
-  const coreRadius=burst?12+Math.sin(Math.PI*progress)*12:12*(1-progress);
-  if(coreRadius>0){
-    const core=context.createRadialGradient(90,78,0,90,78,coreRadius*4);
-    core.addColorStop(0,`rgba(255,255,255,${fade})`);
-    core.addColorStop(.09,`rgba(231,251,255,${fade*.95})`);
-    core.addColorStop(.24,`rgba(136,226,255,${fade*.6})`);
-    core.addColorStop(1,'rgba(62,137,255,0)');
-    context.fillStyle=core;context.fillRect(90-coreRadius*4,78-coreRadius*4,coreRadius*8,coreRadius*8);
-  }
-  const flare=context.createLinearGradient(-280,78,460,78);
-  flare.addColorStop(0,'rgba(82,163,255,0)');
-  flare.addColorStop(.45,`rgba(127,221,255,${fade*.18})`);
-  flare.addColorStop(.5,`rgba(243,252,255,${fade*.75})`);
-  flare.addColorStop(.55,`rgba(127,221,255,${fade*.18})`);
-  flare.addColorStop(1,'rgba(82,163,255,0)');
-  context.fillStyle=flare;context.fillRect(90-370*expansion,77.65,740*expansion,.7);
-  context.restore();
-  const dustCount=phone?680:1800;
-  for(let index=0;index<dustCount;index++){
-    const depth=(index*73%977)/977,angle=index*2.399963;
-    const distance=(18+Math.sqrt(depth)*460)*expansion;
-    const x=90+Math.cos(angle)*distance,y=78+Math.sin(angle)*distance*.9;
-    const size=.6+(index*17%19)/19*1.15;
-    context.fillStyle=`rgba(${index%17===0?'255,221,178':'230,246,255'},${fade*(.28+depth*.65)})`;
-    context.fillRect(x,y,size,size);
-  }
-}
-function drawCosmicWheelEffect(context,frame,phone){
-  const {phase,progress,charge}=frame;
-  const calm=phase==='calm',charging=phase==='charging';
-  context.save();context.globalCompositeOperation='lighter';
-  if(calm||charging){
-    const heat=calm?.22:charge**3*.8,radius=calm?55:18+heat*32;
-    const glow=context.createRadialGradient(90,78,0,90,78,radius);
-    glow.addColorStop(0,`rgba(240,253,255,${heat*.8})`);
-    glow.addColorStop(.25,`rgba(105,219,255,${heat*.5})`);
-    glow.addColorStop(1,'rgba(55,143,255,0)');
-    context.fillStyle=glow;context.fillRect(90-radius,78-radius,radius*2,radius*2);
-    context.restore();return;
-  }
-  drawCosmicBlastCloud(context,frame,phone);
-  const burst=phase==='burst',reform=progress*progress*(3-2*progress);
-  const expansion=burst?1-(1-progress)**3:1-reform;
-  if(burst){
-    const flash=Math.exp(-progress*9),radius=45+100*(1-flash);
-    const glow=context.createRadialGradient(90,78,0,90,78,radius);
-    glow.addColorStop(0,`rgba(255,255,246,${flash})`);
-    glow.addColorStop(.15,`rgba(241,250,255,${flash*.95})`);
-    glow.addColorStop(.45,`rgba(255,204,137,${flash*.65})`);
-    glow.addColorStop(1,'rgba(93,187,255,0)');
-    context.fillStyle=glow;context.fillRect(90-radius,78-radius,radius*2,radius*2);
-    for(let shell=0;shell<2;shell++){
-      const radius=30+(340-shell*45)*expansion;
-      context.strokeStyle=`rgba(${shell?'123,219,255':'255,227,180'},${.65*(1-progress)**3})`;
-      context.lineWidth=(shell?1:3)*(1-progress)+.25;
-      context.beginPath();context.ellipse(90,78,radius,radius*(shell?.72:.9),0,0,Math.PI*2);context.stroke();
-    }
-    for(let shard=0;shard<(phone?12:24);shard++){
-      const angle=shard*2.39996,radius=62+(160+shard*23%120)*expansion;
-      const x=90+Math.cos(angle)*radius,y=78+Math.sin(angle)*radius,size=(4+shard%4*2)*(1-progress);
-      context.save();context.translate(x,y);context.rotate(angle);
-      context.strokeStyle=`rgba(${shard%3?'128,235,255':'255,221,167'},${(1-progress)**1.5*.85})`;
-      context.lineWidth=.8;context.beginPath();context.moveTo(size,0);
-      context.lineTo(-size*.6,-size*.5);context.lineTo(-size*.25,size*.6);context.closePath();context.stroke();
-      context.restore();
-    }
-  }
-  for(let index=0;index<(phone?64:160);index++){
-    const angle=index*2.399963,depth=.3+.7*((index*37%101)/100);
-    const distance=burst?14+depth*360*expansion:(14+depth*360)*(1-reform)+(18+depth*43)*reform;
-    const trail=(5+((index*29%101)/100)**3*145)*(burst?progress:1-reform);
-    const alpha=burst?(1-progress*.65)*.7:(1-progress**3)*.245;
-    const hue=index%9===0?36:190+index%4*9;
-    context.strokeStyle=`hsla(${hue},95%,84%,${alpha})`;
-    context.lineWidth=.24+(index%7)*.07;
-    context.beginPath();context.moveTo(90+Math.cos(angle)*(distance-trail),78+Math.sin(angle)*(distance-trail));
-    context.lineTo(90+Math.cos(angle)*distance,78+Math.sin(angle)*distance);context.stroke();
-    context.fillStyle=`rgba(255,245,219,${alpha*.8})`;
-    context.beginPath();context.arc(90+Math.cos(angle)*distance,78+Math.sin(angle)*distance,index%7===0?.6:.25,0,Math.PI*2);context.fill();
-  }
-  context.restore();
-}
-function releaseAnimationTextures(){
-  releaseWheelCore();
-  animationCloudSprites?.forEach(sprite=>{sprite.width=sprite.height=1;});
-  animationCloudSprites=null;
-}
-animationLibrary=new AnimationLibrary({
-  isAvailable:()=>staffUnlocked()&&!document.body.classList.contains('remote-lock-active')&&!document.body.classList.contains('site-disabled-active'),
-  language:()=>lang,drawFire:drawCosmicDragonFire,drawWheel:drawCosmicWheelEffect,drawCore:drawWheelCore,
-  avatarState:managerAvatarState,selectAvatar:selectManagerAvatar,
-  releaseTextures:releaseAnimationTextures,prepareTextures:()=>{
-    if(prepareAnimationCloudSprites(phoneLayout.matches).length!==4)throw new Error('The plasma drawing surfaces are unavailable');
-  }
-});
 let markedWines=[];
 let pendingJumpKey='';
 const markerStatus=document.createElement('div');markerStatus.className='marker-status';markerStatus.hidden=true;document.querySelector('.status').appendChild(markerStatus);
@@ -860,7 +244,7 @@ function applySiteEnabled(){
     'site-disabled-active',
     disabled
   );
-  if(disabled){animationLibrary.close(false);overviewDialog.close();}
+  if(disabled){overviewDialog.close();guestTheme.close();}
 
   if(siteDisabledOverlay){
     siteDisabledOverlay.hidden=!disabled;
@@ -868,7 +252,7 @@ function applySiteEnabled(){
 }
 const remoteLockOverlay=document.querySelector('#remote-lock'),remoteLockForm=document.querySelector('#remote-lock-form'),remoteLockInput=document.querySelector('#remote-lock-password'),remoteLockError=document.querySelector('#remote-lock-error'),remoteLockTitle=document.querySelector('#remote-lock-title'),remoteLockMessage=document.querySelector('#remote-lock-message');
 function remoteUnlockValid(){return Number(localStorage.getItem(REMOTE_LOCK_SESSION_KEY)||0)>Date.now();}
-function applyRemoteLock(){const locked=remoteLockEnabled&&!remoteUnlockValid();document.body.classList.toggle('remote-lock-active',locked);remoteLockOverlay.hidden=!locked;if(locked){animationLibrary.close(false);overviewDialog.close();remoteLockError.hidden=true;remoteLockInput.value='';setTimeout(()=>remoteLockInput.focus(),50);}}
+function applyRemoteLock(){const locked=remoteLockEnabled&&!remoteUnlockValid();document.body.classList.toggle('remote-lock-active',locked);remoteLockOverlay.hidden=!locked;if(locked){overviewDialog.close();guestTheme.close();remoteLockError.hidden=true;remoteLockInput.value='';setTimeout(()=>remoteLockInput.focus(),50);}}
 async function sha256(value){const bytes=new TextEncoder().encode(value);const digest=await crypto.subtle.digest('SHA-256',bytes);return Array.from(new Uint8Array(digest),byte=>byte.toString(16).padStart(2,'0')).join('');}
 remoteLockForm.addEventListener('submit',async event=>{event.preventDefault();const digest=await sha256(remoteLockInput.value);if(digest===REMOTE_LOCK_PASSWORD_SHA256){localStorage.setItem(REMOTE_LOCK_SESSION_KEY,String(Date.now()+REMOTE_LOCK_SESSION_MS));remoteLockError.hidden=true;applyRemoteLock();}else{remoteLockError.hidden=false;remoteLockInput.select();}});
 function startSiteEnabledSync(){
@@ -903,43 +287,6 @@ async function authenticatedManagerActor(){
   if(catalogueAuth.currentUser?.uid!==user.uid)throw new Error('The signed-in account changed. Please retry.');
   return {uid:user.uid,displayName:claims.name||'',email:claims.email||''};
 }
-function managerAvatarState(){
-  const saved=localStorage.getItem(MANAGER_AVATAR_KEY);
-  const selected=Object.hasOwn(AnimationLibrary.names,saved)?saved:'wolf';
-  return {ready:staffUnlocked(),selected,name:'Marco',error:managerAvatarError||null};
-}
-function renderManagerAvatarBadge(){
-  if(!staffUnlocked())return;
-  const {selected:kind,name}=managerAvatarState();
-  const assets={wolf:CyberWolfRig.avatar,dragon:'images/manager-dragon-avatar.webp',wheel:'images/manager-wheel-hud.svg'};
-  let image=staffButton.querySelector('img'),label=staffButton.querySelector('.manager-badge-name');
-  if(!image||!label){
-    staffButton.replaceChildren();
-    image=document.createElement('img');image.className='manager-badge-wolf';image.alt='';image.width=36;image.height=36;
-    label=document.createElement('span');label.className='manager-badge-name';staffButton.append(image,label);
-  }
-  if(staffButton.dataset.avatar!==kind||!image.getAttribute('src'))image.src=assets[kind]||assets.wolf;
-  staffButton.dataset.avatar=kind;label.textContent=name;
-  staffButton.setAttribute('aria-label',lang==='zh'?`${name}：職員模式已啟用，按此鎖定`:`${name}: staff mode active. Press to lock`);
-  staffButton.title=staffButton.getAttribute('aria-label');
-}
-function refreshManagerAvatars(){
-  renderManagerAvatarBadge();animationLibrary?.refreshAvatars?.();
-}
-async function selectManagerAvatar(kind){
-  try{
-    managerAvatarError='';
-    if(!staffUnlocked()||!siteEnabled||remoteLockEnabled)throw new Error(catalogueText('Unlock manager mode to choose an avatar.','請先解鎖管理員模式以選擇頭像。'));
-    if(!Object.hasOwn(AnimationLibrary.names,kind))throw new Error('Unknown avatar.');
-    localStorage.setItem(MANAGER_AVATAR_KEY,kind);
-  }catch(error){
-    managerAvatarError=catalogueText('Avatar not changed: ','未能更改頭像：')+String(error.message||error);
-    throw new Error(managerAvatarError);
-  }finally{refreshManagerAvatars();}
-}
-window.addEventListener('storage',event=>{
-  if(event.key===MANAGER_AVATAR_KEY||event.key===null)refreshManagerAvatars();
-});
 function catalogueCanWrite(){return Boolean(catalogue&&catalogue.ready&&catalogueConnected&&catalogueManager&&staffUnlocked()&&!catalogueBusy);}
 function startSettingsAndCatalogueSync(){
   if(!window.firebase){catalogueError='Firebase is unavailable. Reconnect to load the shared catalogue.';updateCatalogueUI();return;}
@@ -948,6 +295,7 @@ function startSettingsAndCatalogueSync(){
     stockDatabase=firebase.database();
     startSiteEnabledSync();
     startRemoteLockSync();
+    guestTheme.sync(stockDatabase);
     stockDatabase.ref('.info/connected').on('value',snapshot=>{
       catalogueConnected=snapshot.val()===true;updateCatalogueUI();
     },error=>{catalogueConnected=false;catalogueError=error.message;console.error('Catalogue connection unavailable:',error);updateCatalogueUI();});
@@ -991,7 +339,7 @@ function jumpToMarked(index){const selected=markedWines[index];if(!selected)retu
 function markedWineData(element){return{key:element.dataset.wineKey,v:element.dataset.v,name:element.dataset.name,price:element.dataset.price,type:element.dataset.type,categoryId:element.dataset.category,byGlass:isByTheGlass(element.dataset.price),format:'bottle',glasses:1,seats:[]};}
 function bindWineSelection(){
   main.querySelectorAll('.wine,.wotm-feature').forEach(entry=>{
-    const selectWine=()=>{addMarkedWine(markedWineData(entry));showManagerImpact(entry);};
+    const selectWine=()=>{addMarkedWine(markedWineData(entry));};
     let lastTapAt=0;
     entry.addEventListener('pointerup',event=>{
       if(event.pointerType!=='touch'||entry.classList.contains('sold-out'))return;
@@ -1182,28 +530,20 @@ document.addEventListener('visibilitychange',()=>{
   if(document.hidden){cancelPageLongPress();closePageSubcategories(false);}
 });
 const CATEGORY_NAV_ORDER=['c0','c1','c2','c6','c7','c3','c4','c5'];
-function pageCategories(){
-  const categories=[...C];
-  if(staffUnlocked()){
-    const sake=categories.findIndex(category=>category.id==='c25');
-    categories.splice(sake<0?categories.length:sake+1,0,AnimationLibrary.category);
-  }
-  return categories;
-}
+function pageCategories(){return C;}
 function navigationCategories(){
   const categories=pageCategories();
   return [...CATEGORY_NAV_ORDER.map(id=>categories.find(category=>category.id===id)).filter(Boolean),
     ...categories.filter(category=>!CATEGORY_NAV_ORDER.includes(category.id))];
 }
 function navigateToCategory(category,swipeDirection=0){
-  if(!category||(category.id===AnimationLibrary.category.id&&!staffUnlocked()))return;
+  if(!category)return;
   current=category.id;
   activeGroup=null;
   openCat=navChildren(category).length?category.id:'';
   q.value='';
   navR();
   render();
-  showManagerSectionImpact();
   if(swipeDirection){
     window.scrollTo({top:0,behavior:'smooth'});
     main.classList.remove('page-swipe-enter');
@@ -1221,7 +561,6 @@ function navigateToSubcategory(category,group){
   q.value='';
   navR();
   render();
-  showManagerSectionImpact();
   window.scrollTo({top:0,behavior:'smooth'});
 }
 function renderPageStrip(){
@@ -1379,13 +718,13 @@ main.addEventListener('wheel',event=>{
   },240);
 },{passive:false});
 function navR(){
- const featuredCategories=CATEGORY_NAV_ORDER.slice(0,5),manager=staffUnlocked();
+ const featuredCategories=CATEGORY_NAV_ORDER.slice(0,5);
  nav.innerHTML=navigationCategories().map(c=>{
   const kids=navChildren(c),has=kids.length>0,open=has&&c.id===openCat;
   const featured=featuredCategories.includes(c.id),label=`<span>${esc(pick(c,'title'))}</span>`;
-  return `<div class="navgroup"><button data-cat="${c.id}" class="navcat ${featured?'nav-featured':''} ${c.id===current&&!activeGroup?'active':''}" aria-current="${c.id===current&&!activeGroup?'page':'false'}" ${has?`aria-expanded="${open}"`:''}>${label}${has?`<span class="chev">${open?'−':'+'}</span>`:''}${featured&&manager?'<span class="nav-capsule-orb" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none"><path d="M12 3l2.4 6.6L21 12l-6.6 2.4L12 21l-2.4-6.6L3 12l6.6-2.4L12 3Z" stroke="currentColor" stroke-width="1.2" stroke-linejoin="round"/></svg></span>':''}</button>${has?`<div class="subnav ${open?'show':''}">${kids.map(g=>`<button class="navsub ${c.id===current&&activeGroup===g.name?'active':''}" aria-current="${c.id===current&&activeGroup===g.name?'page':'false'}" data-cat="${c.id}" data-group="${esc(g.name)}">${esc(pick(g,'name'))}</button>`).join('')}</div>`:''}</div>`
+  return `<div class="navgroup"><button data-cat="${c.id}" class="navcat ${featured?'nav-featured':''} ${c.id===current&&!activeGroup?'active':''}" aria-current="${c.id===current&&!activeGroup?'page':'false'}" ${has?`aria-expanded="${open}"`:''}>${label}${has?`<span class="chev">${open?'−':'+'}</span>`:''}</button>${has?`<div class="subnav ${open?'show':''}">${kids.map(g=>`<button class="navsub ${c.id===current&&activeGroup===g.name?'active':''}" aria-current="${c.id===current&&activeGroup===g.name?'page':'false'}" data-cat="${c.id}" data-group="${esc(g.name)}">${esc(pick(g,'name'))}</button>`).join('')}</div>`:''}</div>`
  }).join('');
- nav.querySelectorAll('.navcat').forEach(btn=>btn.onclick=()=>{const id=btn.dataset.cat,c=navigationCategories().find(x=>x.id===id);if(!c)return;const has=navChildren(c).length>0;current=id;activeGroup=null;q.value='';openCat=has?(openCat===id?'':id):'';navR();render();showManagerSectionImpact();scrollTo({top:0,behavior:'smooth'})});
+ nav.querySelectorAll('.navcat').forEach(btn=>btn.onclick=()=>{const id=btn.dataset.cat,c=navigationCategories().find(x=>x.id===id);if(!c)return;const has=navChildren(c).length>0;current=id;activeGroup=null;q.value='';openCat=has?(openCat===id?'':id):'';navR();render();scrollTo({top:0,behavior:'smooth'})});
  nav.querySelectorAll('.navsub').forEach(btn=>btn.onclick=()=>{
     const category=C.find(c=>c.id===btn.dataset.cat);
     navigateToSubcategory(category,navChildren(category).find(group=>group.name===btn.dataset.group));
@@ -1459,7 +798,7 @@ function bindWineAi(){
     const category=data?.category,wine=data?.wines.get(entry.dataset.wineKey);
     if(!wine)return;
     const button=document.createElement('button');button.type='button';button.className='wine-ai-button';
-    button.textContent=lang==='zh'?'✧ 詢問 AI':'✧ Ask AI';
+    button.textContent=lang==='zh'?'詢問 AI':'Ask AI';
     button.setAttribute('aria-label',`${lang==='zh'?'詢問 AI：':'Ask AI about'} ${wine.v||''} ${wine.name}`);
     button.title=wineAiDestination().startsWith('https:')
       ?(lang==='zh'?'複製提示詞並開啟 Copilot 網站；請在該處貼上並傳送。':'Copy prompt and open the Copilot website; paste and send there.')
@@ -1587,10 +926,11 @@ function catalogueActionHtml(item,category,section){
   return `<div class="catalogue-entry-controls">${item.catalogueHidden?`<span class="catalogue-hidden-label">${catalogueText('Hidden from customers','已對顧客隱藏')}</span>`:''}<button type="button" class="catalogue-manage" data-catalogue-key="${esc(catalogueEntryKey(item,category,section))}">${catalogueText('Manage item','管理酒款')}</button></div>`;
 }
 function updateCatalogueUI(){
-  refreshManagerAvatars();
   if(catalogueHistoryDialog?.open&&!catalogueCanReadHistory())closeCatalogueHistory();
   else if(catalogueHistoryDialog?.open)renderCatalogueHistory();
-  catalogueToolbar.hidden=!staffUnlocked()||(current===AnimationLibrary.category.id&&!q.value.trim());
+  catalogueToolbar.hidden=!staffUnlocked();
+  catalogueToolbar.querySelector('[data-action="theme"]').textContent=catalogueText('Change theme','更換主題');
+  guestTheme.update();
   catalogueToolbar.querySelector('[data-action="add"]').textContent=catalogueText('+ Add item','＋ 新增酒款');
   catalogueToolbar.querySelector('[data-action="export"]').textContent=catalogueText('Export wines.js','匯出 wines.js');
   const historyButton=catalogueToolbar.querySelector('[data-action="history"]');
@@ -1750,8 +1090,9 @@ function setupCatalogueUI(){
   catalogueToolbar=document.createElement('section');
   catalogueToolbar.className='catalogue-toolbar';
   catalogueToolbar.hidden=true;
-  catalogueToolbar.innerHTML='<div class="catalogue-toolbar-actions"><button type="button" data-action="auth"></button><button type="button" data-action="add"></button><button type="button" data-action="export"></button><button type="button" data-action="history"></button></div><p class="catalogue-scope" role="status"></p>';
+  catalogueToolbar.innerHTML='<div class="catalogue-toolbar-actions"><button type="button" data-action="auth"></button><button type="button" data-action="add"></button><button type="button" data-action="export"></button><button type="button" data-action="history"></button><button type="button" data-action="theme" aria-haspopup="dialog"></button></div><p class="catalogue-scope" role="status"></p>';
   main.before(catalogueToolbar);
+  catalogueToolbar.querySelector('[data-action="theme"]').onclick=guestTheme.open;
   catalogueDialog=document.createElement('dialog');
   catalogueDialog.className='catalogue-dialog';
   catalogueDialog.setAttribute('aria-labelledby','catalogue-title');
@@ -1895,29 +1236,13 @@ function featureCard(x,category,section){
 }
 function bind(){
   clearTimeout(searchRenderTimer);
-  animationLibrary.close(false);
   cancelPageLongPress();closePageSubcategories(false);
   bindWineSelection();
-  const hero=main.querySelector('.hero');
-  if(hero){
-    const copy=document.createElement('div');
-    copy.className='hero-copy';
-    while(hero.firstChild)copy.appendChild(hero.firstChild);
-    hero.appendChild(copy);
-  }
-  observeManagerEffects();
+  guestTheme.apply();
   if(catalogueUIReady)updateCatalogueUI();
 }
 function render(){
-  if(current===AnimationLibrary.category.id&&!staffUnlocked()){
-    current=C.find(category=>category.id==='c25')?.id||C[0].id;activeGroup=null;navR();
-  }
   const query=q.value.trim().toLowerCase();
-  if(!query&&current===AnimationLibrary.category.id&&staffUnlocked()){
-    const animationCount=Object.keys(AnimationLibrary.names).length;
-    st.textContent='';meta.textContent=lang==='zh'?`私人收藏 · ${animationCount} 款動畫`:`Private collection · ${animationCount} animations`;
-    main.innerHTML=animationLibrary.markup();bind();animationLibrary.bind(main);return;
-  }
   st.textContent='';meta.textContent='';
   const visible=item=>staffUnlocked()||!item.catalogueHidden;if(query){let groups=[];C.forEach(c=>c.sections.forEach(s=>{let items=s.items.filter(x=>visible(x)&&(c.title+' '+s.name+' '+x.v+' '+x.name+' '+x.nameZh+' '+x.price+' '+x.note).toLowerCase().includes(query));if(items.length)groups.push({title:c.title+(s.hideHeading?'':' · '+s.name),items,category:c,section:s})}));let count=groups.reduce((a,g)=>a+g.items.length,0);main.innerHTML=`<section class="hero"><div class="kicker">${catalogueText('Search','搜尋')}</div><h2>${esc(q.value)}</h2><p>${catalogueText(`${count} matching selections`,`${count} 款搜尋結果`)}</p></section>`+(groups.length?groups.map(g=>`<section class="section"><h3>${esc(g.title)}</h3>${g.items.map(x=>card(x,g.category,g.section)).join('')}</section>`).join(''):`<div class="empty">${catalogueText('No matching selection found.','找不到符合的酒款。')}</div>`);bind();return}let c=C.find(x=>x.id===current)||C[0];const sectionKey=value=>String(value??'')
   .normalize('NFD')
@@ -1979,7 +1304,7 @@ function hideWelcomeCover(){
 welcomeCover.addEventListener('click',hideWelcomeCover);
 welcomeCover.addEventListener('keydown',event=>{if(event.key==='Enter'||event.key===' '){event.preventDefault();hideWelcomeCover()}});
 const returningFromPdf=new URLSearchParams(window.location.search).get('from')==='pdf';
-if(returningFromPdf){
+if(returningFromPdf||guestTheme.preview){
   hideWelcomeCover();
 }else{
   showWelcomeCover();

@@ -1,0 +1,99 @@
+html.manager-mode{
+  --ink:#e0f6e5;--muted:#a9c5af;--gold:#83ff9f;--line:#315340;
+  --paper:#080d0a;--card:#101913;--dark:#0b130e;
+  --terminal-raised:#142219;--terminal-selected:#203c29;--terminal-error:#ffb5ad;
+  --terminal-font:"SFMono-Regular",Menlo,Consolas,"Liberation Mono","Courier New",monospace;
+  color-scheme:dark;
+}
+.manager-mode body{font-family:var(--terminal-font);background:var(--paper)}
+.manager-mode .side{background:var(--dark);border-right:1px solid var(--line)}
+.manager-mode .sidebar-identity{border-color:var(--line)}
+.manager-mode .sidebar-identity .brand{color:var(--gold);font-family:var(--terminal-font)}
+.manager-mode #wine-list-title{color:var(--ink);font-family:var(--terminal-font);font-size:.87em}
+.manager-mode .sidebar-identity::after{
+  content:"> STAFF CONSOLE";display:block;margin-top:8px;
+  color:var(--gold);font:600 11px/1.35 var(--terminal-font);letter-spacing:.1em;
+}
+html[lang="zh-Hant-HK"].manager-mode .sidebar-identity::after{content:"> 職員控制台"}
+.manager-mode .navgroup+.navgroup{margin-top:7px}
+.manager-mode .nav :is(.navcat,.navsub){
+  min-height:44px;border:1px solid var(--line);border-radius:4px;background:var(--card);color:var(--ink)!important;
+}
+.manager-mode .nav .nav-featured{border-inline-start:3px solid #599e6d}
+.manager-mode .nav :is(.navcat,.navsub):is(.active,:hover){
+  background:var(--terminal-selected)!important;border-color:var(--gold);color:var(--gold)!important;
+}
+.manager-mode .subnav{margin-top:5px}
+.manager-mode .subnav button+button{margin-top:4px}
+.manager-mode .navcat .chev{color:var(--gold)}
+.manager-mode .status{
+  height:auto;min-height:57px;flex-wrap:wrap;row-gap:6px;padding-block:6px;
+  color:var(--ink);background:var(--dark);border-color:var(--line);backdrop-filter:none;
+}
+.home-screen.manager-mode .status{top:var(--home-screen-top);padding-top:6px}
+.manager-mode .status :is(.pdf-link,.lang-toggle,.staff-mode-btn,.fullscreen-toggle,.phone-font,.search),
+.manager-mode :is(.catalogue-toolbar button,.catalogue-dialog button,.catalogue-manage,.wine-ai-button,.nav-toggle,
+.marker-clear-all,.format-btn,.glass-quantity,.seat-btn,.page-subcategory-option){
+  min-height:44px;border:1px solid var(--line);border-radius:4px;background:var(--terminal-raised);color:var(--ink);
+}
+.manager-mode .status .staff-mode-btn.unlocked{border-color:#599e6d;color:var(--gold)}
+.manager-mode .status .phone-font{font-family:inherit}
+.manager-mode .status .lang-toggle span.active,.manager-mode .status .search::placeholder{color:var(--ink)}
+.manager-mode :is(button,input,select,a,[tabindex]):focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+.manager-mode :is(.phone-font[aria-pressed="true"],.format-btn.active,.seat-btn.active,.page-subcategory-option[aria-current="page"]){
+  background:var(--terminal-selected);color:var(--gold);border-color:var(--gold);
+}
+.manager-mode .hero,.manager-mode .wotm-feature,.manager-mode .feature-media{
+  background:var(--card);border:1px solid var(--line);border-radius:6px;box-shadow:none;
+}
+.manager-mode .hero{border-inline-start:3px solid var(--gold)}
+.manager-mode :is(.hero h2,.wotm-summary h2){font-family:inherit;color:var(--ink)}
+.manager-mode :is(.kicker,.section h3){color:var(--gold)}
+.manager-mode :is(.hero p,.legal,.english-name,.wotm-summary h2 .english-name,.wotm-copy,.wotm-copy p:first-child){color:var(--muted)}
+.manager-mode :is(.wotm-copy,.section h3){border-color:var(--line)}
+.manager-mode :is(.wotm-prices,.wotm-ribbon,.vintage){background:var(--terminal-raised);color:var(--gold);border:1px solid var(--line)}
+.manager-mode .wotm-vintage{color:var(--gold)}
+.manager-mode .wine{border-radius:5px;container-type:inline-size}
+.manager-mode .wine .row{
+  grid-template-columns:58px minmax(0,1fr) minmax(0,30%);
+  gap:6px 10px;padding:13px 12px;
+}
+.manager-mode .wine .row:active{background:var(--terminal-selected)}
+.manager-mode .wine .v{grid-area:1/1}
+.manager-mode .wine .name{grid-area:1/2}
+.manager-mode .wine .price{
+  grid-area:1/3;min-width:0;justify-self:stretch;text-align:right;
+  color:var(--gold);font-size:.87em;white-space:normal;overflow-wrap:anywhere;
+}
+.manager-mode .wine .vintage{
+  max-width:100%;font-size:.72em;white-space:normal;text-align:center;overflow-wrap:anywhere;
+}
+.manager-mode .wine-ai-button{padding:6px 10px;font-size:12px;cursor:pointer}
+.manager-mode .wine .wine-ai-button{grid-column:2/-1;justify-self:end}
+.manager-mode .wotm-feature .wine-ai-button{display:block;margin:12px 0 0 auto}
+.manager-mode .wine-ai-status{grid-column:2/-1;color:var(--terminal-error);font-size:.8em;margin:0}
+@container (max-width:400px){
+  .manager-mode .wine .row{grid-template-columns:58px minmax(0,1fr)}
+  .manager-mode .wine .price{grid-area:2/2;text-align:left}
+}
+.manager-mode :is(.catalogue-toolbar,.catalogue-dialog,.catalogue-history-entry,.marker-status,.page-subcategory-popup){
+  background:var(--card);border:1px solid var(--line);border-radius:5px;color:var(--ink);box-shadow:none;
+}
+.manager-mode :is(.catalogue-dialog-heading h2,.catalogue-history-dialog h3,.marker-toolbar b){color:var(--gold)}
+.manager-mode :is(.catalogue-history-entry time,.catalogue-history-actor,.catalogue-history-uid,.catalogue-history-status,.seat-label,.glass-step){color:var(--muted)}
+.manager-mode :is(.catalogue-fields input,.catalogue-fields select){background:var(--paper);color:var(--ink);border-color:var(--line);border-radius:4px}
+.manager-mode :is(.catalogue-dialog .catalogue-error,.catalogue-toolbar .catalogue-error,.catalogue-hidden-label){color:var(--terminal-error)}
+.manager-mode .catalogue-dialog .catalogue-danger{color:var(--terminal-error);background:#301b19;border-color:#ad6d67}
+.manager-mode .wine.sold-out,.manager-mode .wotm-feature.sold-out{border-color:#ad6d67}
+.manager-mode :is(.wine.sold-out .row,.wotm-feature.sold-out .wotm-grid){opacity:1}
+.manager-mode :is(.wine.marked,.wotm-feature.marked,.wine.marked .row){background:var(--terminal-selected);box-shadow:none}
+.manager-mode :is(.marker-jump,.marker-remove){color:var(--ink)}
+.manager-mode .page-strip{background:var(--dark);border-color:var(--line);box-shadow:none}
+.manager-mode :is(.page-thumb-page,.page-thumb.active .page-thumb-page){background:var(--card);color:var(--ink);border-color:var(--line)}
+.manager-mode :is(.page-thumb-title,.page-thumb-number){color:inherit;font-family:inherit}
+.manager-mode .page-thumb.active .page-thumb-page{border-color:var(--gold);color:var(--gold)}
+@media(max-width:600px){
+  .manager-mode .status{padding-block:3px}
+  .manager-mode .status .lang-toggle{min-width:54px}
+  .manager-mode .status .staff-mode-btn.unlocked{min-width:56px}
+}

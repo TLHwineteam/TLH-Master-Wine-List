@@ -1,0 +1,125 @@
+html[data-guest-theme-preview] .status .staff-mode-btn{display:none}
+.sidebar-season{display:none}
+
+html[data-guest-theme="christmas"]:not(.manager-mode){
+  --paper:#f0f3ed;--card:#fbfcf7;--ink:#172b23;--line:#cbd7cd;--muted:#4e6258;
+  --season-dark:#0c2923;--season-shade:#153c32;--season-panel:#16352c;--season-line:#608273;
+  --season-gold:#f1d394;--season-deep:#80334a;--season-art:url("../images/guest-christmas.svg");
+}
+html[data-guest-theme="lunar-new-year"]:not(.manager-mode){
+  --paper:#f8f0e5;--card:#fffaf0;--ink:#35221c;--line:#e1cdb6;--muted:#705245;
+  --season-dark:#42151f;--season-shade:#68212a;--season-panel:#5a222b;--season-line:#9e6459;
+  --season-gold:#ffdda0;--season-deep:#8d2b34;--season-art:url("../images/guest-lunar-new-year.svg");
+}
+html:is([data-guest-theme="christmas"],[data-guest-theme="lunar-new-year"]):not(.manager-mode){
+  & .side{
+    background:radial-gradient(ellipse at 82% 0%,var(--season-shade),transparent 460px),var(--season-dark);
+    border-inline-end:1px solid var(--season-line);
+  }
+  & .sidebar-identity{border-color:var(--season-line)}
+  & .sidebar-identity .brand,& #wine-list-title{color:var(--season-gold)}
+  & .sidebar-identity::after{
+    content:"";display:block;width:60px;height:7px;margin-top:8px;
+    background:linear-gradient(90deg,transparent,var(--season-gold) 40%,transparent 100%) center/100% 1px no-repeat,
+      radial-gradient(circle,var(--season-gold) 0 2px,transparent 2.5px) center/7px 7px no-repeat;
+  }
+  & .nav .navcat{background:var(--season-panel);border-color:var(--season-line);color:#fff7e6}
+  & .nav .navcat.nav-featured{background:linear-gradient(108deg,var(--season-shade),var(--season-dark));border-inline-start:3px solid var(--season-gold);color:var(--season-gold)}
+  & .nav .navcat.active{background:var(--season-gold);border-color:var(--season-gold);color:var(--season-dark)}
+  & .nav .navsub.active{background:var(--season-panel);color:var(--season-gold)!important}
+  & :is(.shell > .status,.page-strip,#home-screen-status){background:var(--season-dark);border-color:var(--season-line)}
+  & .status :is(.search,.pdf-link,.lang-toggle,.staff-mode-btn,.fullscreen-toggle,.phone-font){
+    background:var(--season-panel);border-color:var(--season-line);color:#fff4db;
+  }
+  & .status .lang-toggle span{opacity:.78}
+  & .status .lang-toggle span.active{color:var(--season-gold);opacity:1}
+  & .status .phone-font[aria-pressed="true"]{background:var(--season-gold);color:var(--season-dark)}
+  & .main{
+    --reading-ink:var(--ink);--reading-secondary:var(--muted);--reading-paper:var(--card);--reading-rule:var(--line);
+  }
+  & .main .section h3{border-color:var(--season-deep)}
+  & .hero{
+    position:relative;isolation:isolate;overflow:hidden;
+    padding-block:clamp(23px,3vw,40px);padding-inline:max(18px,4%);
+    color:#fff9ed;border:1px solid var(--season-line);
+    background:radial-gradient(ellipse at right top,var(--season-shade),var(--season-dark) 75%);
+    box-shadow:inset 0 0 0 4px var(--season-dark),0 12px 30px -19px var(--season-shade);
+  }
+  & .hero::after{
+    content:"";position:absolute;inset:0 0 0 auto;z-index:-1;
+    width:min(55%,350px);pointer-events:none;
+    background:var(--season-art) right top/contain no-repeat;
+  }
+  & .hero :is(h2,.kicker,p){max-width:71%;overflow-wrap:anywhere}
+  & .hero .kicker{color:var(--season-gold)}
+  & .hero p{color:#f3e8d5}
+  & .guest-season-greeting{
+    display:flex;align-items:center;gap:8px;width:fit-content;
+    margin-bottom:15px;color:var(--season-gold);
+    font:600 clamp(.88rem,1.35vw,1.1rem)/1.35 Georgia,"PingFang HK",serif;
+  }
+  & .guest-season-greeting::before{content:"";width:13px;height:1px;background:currentColor}
+  & .guest-snow{
+    position:absolute;z-index:-1;inset:0;pointer-events:none;overflow:hidden;
+  }
+  & .guest-snow i{
+    position:absolute;top:-9px;left:var(--x);width:var(--size);height:var(--size);
+    border-radius:50%;background:#fffaf0;opacity:.46;
+    animation:guest-snowfall var(--fall) var(--phase) linear infinite;
+  }
+  & .guest-snow-toggle{
+    position:absolute;right:9px;bottom:9px;min-height:44px;padding:0 10px;
+    border:1px solid var(--season-line);border-radius:8px;background:var(--season-dark);color:#fff4db;
+    font-size:12px;cursor:pointer;
+  }
+  & .hero:has(.guest-snow-toggle){padding-bottom:61px}
+  & .wotm-feature{background:var(--card);border-color:var(--line)}
+  & .wotm-feature::before{background:linear-gradient(90deg,var(--season-deep),var(--season-gold),var(--season-shade))}
+  & .wotm-ribbon{color:var(--season-deep)}
+  & .welcome-cover{background:radial-gradient(ellipse at center,var(--card),var(--paper) 66%,var(--line))}
+  & .welcome-cover::after{
+    content:"";position:absolute;inset:0;pointer-events:none;
+    background:var(--season-art) right top/min(52vw,470px) auto no-repeat;opacity:.68;
+  }
+}
+@keyframes guest-snowfall{
+  0%{transform:translate(0,0);opacity:0}
+  14%,72%{opacity:.52}
+  100%{transform:translate(var(--drift),calc(100cqh + 14px));opacity:0}
+}
+.guest-snow{container-type:size}
+@media(max-width:600px){
+  html:is([data-guest-theme="christmas"],[data-guest-theme="lunar-new-year"]):not(.manager-mode) .sidebar-season{
+    display:block;margin:4px 0 0;color:var(--season-gold);font:500 14px/1.45 Georgia,"PingFang HK",serif;
+  }
+  html:is([data-guest-theme="christmas"],[data-guest-theme="lunar-new-year"]):not(.manager-mode) .hero::after{
+    opacity:.64;width:44%;mask-image:linear-gradient(90deg,transparent,#000 38%);
+  }
+}
+@media(prefers-reduced-motion:reduce){
+  .guest-snow,.guest-snow-toggle{display:none}
+  html[data-guest-theme="christmas"]:not(.manager-mode) .hero:has(.guest-snow-toggle){padding-bottom:clamp(23px,3vw,40px)}
+}
+
+.manager-mode #guest-theme-dialog{width:min(580px,calc(100% - 24px))}
+#guest-theme-dialog fieldset{margin:0;padding:0;border:0}
+#guest-theme-dialog .guest-theme-eyebrow{margin:0 0 5px;padding:0;font-size:12px;letter-spacing:.06em;color:var(--gold)}
+.guest-theme-option{
+  display:grid;grid-template-columns:20px 46px minmax(0,1fr);align-items:center;gap:10px;
+  margin:6px 0;padding:10px;border:1px solid var(--line);border-radius:4px;cursor:pointer;
+}
+.guest-theme-option:has(:checked){border-color:var(--gold);background:var(--terminal-selected)}
+.guest-theme-option input{margin:0;accent-color:var(--gold)}
+.guest-theme-option small{display:block;margin-top:4px;color:var(--muted)}
+.guest-theme-swatch{
+  height:34px;border:1px solid #cbb987;border-radius:4px;
+  background:linear-gradient(145deg,#27211b 45%,#daa954 45% 57%,#fff5df 57%);
+}
+.guest-theme-swatch-christmas{background:linear-gradient(145deg,#173b32 45%,#f1d394 45% 57%,#f0f3ed 57%)}
+.guest-theme-swatch-lunar-new-year{background:linear-gradient(145deg,#7d2830 45%,#f1d394 45% 57%,#f8f0e5 57%)}
+.guest-theme-preview{
+  display:inline-flex;align-items:center;min-height:44px;padding:8px 14px;border:1px solid var(--line);
+  border-radius:4px;background:var(--terminal-raised);color:var(--gold);font-size:13px;font-weight:700;
+}
+.guest-theme-preview:focus-visible,.guest-snow-toggle:focus-visible{outline:2px solid currentColor;outline-offset:3px}
+.guest-theme-status:empty{display:none}

@@ -18,7 +18,9 @@
     updateHomeScreenDisplay();
   </script>
   <title>Tin Lung Heen Master Wine List</title>
-  <link rel="stylesheet" href="css/style.css?v=manager-vintage-1" />
+  <link rel="stylesheet" href="css/style.css?v=terminal-1" />
+  <link rel="stylesheet" href="css/manager-terminal.css?v=1" />
+  <link rel="stylesheet" href="css/guest-themes.css?v=1" />
 
   <style id="remote-lock-styles">
     body.remote-lock-active{overflow:hidden}
@@ -53,6 +55,7 @@
       <div class="sidebar-identity">
         <div id="brand-name" class="brand">Tin Lung Heen</div>
         <h1><button id="wine-list-title" type="button" aria-haspopup="dialog">Master Wine List</button></h1>
+        <p id="sidebar-season" class="sidebar-season"></p>
       </div>
       <nav id="nav" class="nav"></nav>
     </aside>
@@ -70,6 +73,7 @@
     <nav id="page-strip" class="page-strip" aria-label="Wine list pages" hidden></nav>
   </div>
   <dialog id="wine-overview" aria-labelledby="wine-overview-title"></dialog>
+  <dialog id="guest-theme-dialog" class="catalogue-dialog" aria-labelledby="guest-theme-title"></dialog>
 <div id="site-disabled" class="site-disabled-overlay" hidden> <div class="site-disabled-card"> <div class="site-disabled-brand"> Tin Lung Heen </div> <h2 class="site-disabled-title"> This Installation Has Been Disabled </h2> <p class="site-disabled-message"> Please contact management. </p> </div> </div>
   <div id="remote-lock" class="remote-lock-overlay" hidden role="dialog" aria-modal="true" aria-labelledby="remote-lock-title">
     <form id="remote-lock-form" class="remote-lock-card">
@@ -87,9 +91,7 @@
   <script defer src="https://www.gstatic.com/firebasejs/12.4.0/firebase-database-compat.js"></script>
   <script defer src="data/wines.js?v=toolbar-spacing-20261104-1"></script>
   <script defer src="js/catalogue.js?v=manager-history-avatars-20261117-1"></script>
-  <script defer src="js/dragon-rig.js?v=dragon-direct-settle-20261107-1"></script>
-  <script defer src="js/wolf-rig.js?v=palm-down-wolf-20261123-4"></script>
-  <script defer src="js/animation-library.js?v=free-avatars-20261117-2"></script>
-  <script defer src="js/app.js?v=manager-vintage-1"></script>
+  <script defer src="js/guest-theme.js?v=1"></script>
+  <script defer src="js/app.js?v=guest-themes-1"></script>
 </body>
 </html>
