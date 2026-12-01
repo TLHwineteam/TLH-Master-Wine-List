@@ -4,8 +4,10 @@
 from __future__ import annotations
 
 import argparse
+from collections import Counter
 import re
 import sys
+import unicodedata
 from pathlib import Path
 
 from pypdf import PdfReader
@@ -14,6 +16,7 @@ from generate_wine_list_pdf import (
     DEFAULT_APP_URL,
     WineDataError,
     count_distinct_wines,
+    first_feature,
     load_wine_data,
     updated_date_for_file,
 )
@@ -77,18 +80,31 @@ def main() -> None:
 
     text = "\n".join(page.extract_text() or "" for page in reader.pages)
     for expected in (
-        "Wine of The Month",
-        "1982",
-        "National Day Selection",
+        "Seasonal Selection",
         "Index",
         "All prices are in HK$",
         "Sparkling Wine",
-        "Lou Dumont",
-        "Disgorged 2026",
-        "$7,880",
     ):
         if expected not in text:
             fail(f"expected text not found: {expected!r}")
+    feature = first_feature(wine_data)
+    if feature and "Wine of The Month" not in first_page_text:
+        fail("the active featured wine is missing its first-page heading")
+    def comparable(value: str) -> str:
+        # Some PDF font encodings extract combining marks as null glyphs.
+        decomposed = unicodedata.normalize("NFD", value)
+        return "".join(character for character in decomposed
+                       if not character.isspace() and character != "\x00"
+                       and not unicodedata.combining(character))
+
+    compact_text = comparable(text)
+    listings = Counter(
+        comparable(item["name"] + (item.get("nameZh") or ""))
+        for category in wine_data for section in category["sections"] for item in section["items"]
+    )
+    for label, occurrences in listings.items():
+        if compact_text.count(label) < occurrences:
+            fail(f"missing active listing or translation in the PDF: {label!r}")
     for page_number, page in enumerate(reader.pages, start=1):
         page_text = page.extract_text() or ""
         for expected in (f"{expected_count} selections", f"Updated {expected_date}"):
@@ -142,12 +158,9 @@ def main() -> None:
     if "Ritz Cuvée" in index_lines:
         fail("Ritz Cuvée must be nested under Champagne, not a separate category")
 
-    if len(reader.pages) < 26:
-        fail("document is missing page 26")
-    sparkling_page = reader.pages[25].extract_text() or ""
-    for wine in ("Sparkling Wine", "Lou Dumont", "Silver Heights", "Wiston Estate"):
-        if wine not in sparkling_page:
-            fail(f"page 26 must contain the Sparkling Wine category and {wine}")
+    # Catalogue edits may legitimately move category page numbers.
+    if not any("Sparkling Wine" in (page.extract_text() or "") for page in reader.pages):
+        fail("document is missing the Sparkling Wine category")
 
     champagne_pages = []
     for page in reader.pages:
@@ -166,9 +179,13 @@ def main() -> None:
         page_text = page.extract_text() or ""
         if "Large Formats" in page_text and "\n Price\n Format" in page_text:
             magnums_pages.append(page_text)
-    if len(magnums_pages) != 1:
-        fail("document must contain one Large Formats page")
-    magnums_page = magnums_pages[0]
+        elif magnums_pages:
+            if any(f"\n {category['title']}\n" in page_text for category in wine_data):
+                break
+            magnums_pages.append(page_text)
+    if not magnums_pages:
+        fail("document must contain a Large Formats section")
+    magnums_page = "\n".join(magnums_pages)
     red_heading = magnums_page.find("RED WINES")
     france_heading = magnums_page.find("FRANCE")
     if red_heading < 0 or france_heading < 0 or red_heading >= france_heading:

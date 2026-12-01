@@ -21,7 +21,6 @@ from reportlab.lib.pagesizes import A4
 from reportlab.lib.styles import ParagraphStyle, getSampleStyleSheet
 from reportlab.lib.units import cm
 from reportlab.pdfbase import pdfmetrics
-from reportlab.pdfbase.cidfonts import UnicodeCIDFont
 from reportlab.pdfbase.ttfonts import TTFont
 from reportlab.platypus import (
     BaseDocTemplate,
@@ -60,6 +59,9 @@ WINE_REGION_WORDS = frozenset(
 )
 DEFAULT_APP_URL = "https://tlhwineteam.github.io/TLH-Master-Wine-List/?from=pdf"
 A4_WIDTH, A4_HEIGHT = A4
+CATALOGUE_MARGIN = 0.9 * cm
+CATALOGUE_WIDTH = A4_WIDTH - 2 * CATALOGUE_MARGIN
+SERVICE_COLUMNS = (CATALOGUE_WIDTH - 6.4 * cm, 3.2 * cm, 3.2 * cm)
 PRIORITY_CATEGORY_IDS = frozenset({"c1", "c2", "c6", "c7"})
 INDEX_REGIONAL_CATEGORY_IDS = frozenset(
     {"c12", "c13", "c14", "c15", "c19", "c20", "c21", "c22", "c27", "c28"}
@@ -260,7 +262,7 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument(
         "--cjk-font",
         type=Path,
-        help="optional licensed CJK TTF/OTF font to embed instead of STSong-Light",
+        help="optional licensed TrueType CJK font to embed instead of bundled Noto Serif TC",
     )
     parser.add_argument(
         "--app-url",
@@ -315,6 +317,11 @@ def load_wine_data(path: Path) -> list[dict[str, Any]]:
                     raise WineDataError(
                         f"wine {item['name']!r} is missing a price"
                     )
+                if "catalogueHidden" in item and not isinstance(item["catalogueHidden"], bool):
+                    raise WineDataError(f"wine {item['name']!r} has an invalid visibility flag")
+            section["items"] = [
+                item for item in items if not item.get("catalogueHidden", False)
+            ]
     return data
 
 
@@ -457,15 +464,12 @@ def register_fonts(cjk_font_path: Path | None) -> Fonts:
 
     pdfmetrics.registerFont(TTFont("WineBody", str(vera_path)))
     pdfmetrics.registerFont(TTFont("WineBodyBold", str(vera_bold_path)))
-    if cjk_font_path:
-        if not cjk_font_path.is_file():
-            raise WineDataError(f"CJK font does not exist: {cjk_font_path}")
-        pdfmetrics.registerFont(TTFont("WineCJK", str(cjk_font_path)))
-        cjk_font = "WineCJK"
-    else:
-        pdfmetrics.registerFont(UnicodeCIDFont("STSong-Light"))
-        cjk_font = "STSong-Light"
-    return Fonts(body="WineBody", body_bold="WineBodyBold", cjk=cjk_font)
+    if cjk_font_path is None:
+        cjk_font_path = Path(__file__).resolve().parents[1] / "fonts/noto-serif-tc/Regular.ttf"
+    if not cjk_font_path.is_file():
+        raise WineDataError(f"CJK font does not exist: {cjk_font_path}")
+    pdfmetrics.registerFont(TTFont("WineCJK", str(cjk_font_path)))
+    return Fonts(body="WineBody", body_bold="WineBodyBold", cjk="WineCJK")
 
 
 def paragraph_styles(fonts: Fonts) -> dict[str, ParagraphStyle]:
@@ -515,8 +519,8 @@ def paragraph_styles(fonts: Fonts) -> dict[str, ParagraphStyle]:
             "FeatureCopy",
             parent=base,
             fontName=fonts.body,
-            fontSize=10.5,
-            leading=15,
+            fontSize=11.6,
+            leading=16.2,
             textColor=INK,
             alignment=TA_LEFT,
         ),
@@ -524,8 +528,8 @@ def paragraph_styles(fonts: Fonts) -> dict[str, ParagraphStyle]:
             "FeatureCopyZh",
             parent=base,
             fontName=fonts.cjk,
-            fontSize=10.7,
-            leading=15.4,
+            fontSize=11.6,
+            leading=16.2,
             textColor=INK,
             alignment=TA_LEFT,
         ),
@@ -622,24 +626,24 @@ def paragraph_styles(fonts: Fonts) -> dict[str, ParagraphStyle]:
             "Wine",
             parent=base,
             fontName=fonts.body,
-            fontSize=10.8,
-            leading=14.7,
+            fontSize=12.5,
+            leading=16,
             textColor=INK,
         ),
         "wine_bold": ParagraphStyle(
             "WineBold",
             parent=base,
             fontName=fonts.body_bold,
-            fontSize=10.8,
-            leading=14.7,
+            fontSize=12.5,
+            leading=16,
             textColor=INK,
         ),
         "wine_zh": ParagraphStyle(
             "WineZh",
             parent=base,
             fontName=fonts.cjk,
-            fontSize=10.7,
-            leading=14.5,
+            fontSize=12.4,
+            leading=16,
             textColor=MUTED,
         ),
         "ingredients": ParagraphStyle(
@@ -662,8 +666,8 @@ def paragraph_styles(fonts: Fonts) -> dict[str, ParagraphStyle]:
             "PriceCell",
             parent=base,
             fontName=fonts.body_bold,
-            fontSize=10.7,
-            leading=14.7,
+            fontSize=12.4,
+            leading=16,
             textColor=INK,
             alignment=TA_CENTER,
         ),
@@ -776,17 +780,13 @@ def paragraphs(value: str) -> list[str]:
     return [part.strip() for part in re.split(r"\n\s*\n", value) if part.strip()]
 
 
-def first_feature(data: list[dict[str, Any]]) -> dict[str, Any]:
+def first_feature(data: list[dict[str, Any]]) -> dict[str, Any] | None:
     for category in data:
         if category.get("id") == "c0":
             for section in category["sections"]:
                 if section["items"]:
                     return section["items"][0]
-    for category in data:
-        for section in category["sections"]:
-            if section["items"]:
-                return section["items"][0]
-    raise WineDataError("wine data contains no wine records")
+    return None
 
 
 def resolve_asset(asset_root: Path, asset: str | None) -> Path | None:
@@ -879,7 +879,7 @@ def add_feature_page(
             ]
             for index in range(2)
         ],
-        colWidths=[8.15 * cm, 8.15 * cm],
+        colWidths=[CATALOGUE_WIDTH / 2] * 2,
         hAlign="CENTER",
     )
     copy_table.setStyle(
@@ -922,7 +922,7 @@ def wine_row(
     name_flowables = wine_name_cell(item, styles)
     row = Table(
         [[name_flowables, Paragraph(stacked_price(item["price"]), styles["price_cell"])]],
-        colWidths=[13.55 * cm, 3.45 * cm],
+        colWidths=[CATALOGUE_WIDTH - 3.8 * cm, 3.8 * cm],
         hAlign="LEFT",
     )
     row.setStyle(
@@ -960,7 +960,7 @@ def wine_by_glass_header(
             Paragraph("Glass", header_style),
             Paragraph("Bottle", header_style),
         ]],
-        colWidths=[11.2 * cm, 2.9 * cm, 2.9 * cm],
+        colWidths=SERVICE_COLUMNS,
         hAlign="LEFT",
     )
     header.setStyle(
@@ -993,7 +993,7 @@ def wine_by_glass_row(
             Paragraph(glass_markup, styles["price_cell"]),
             Paragraph(escape(bottle_amount), styles["price_cell"]),
         ]],
-        colWidths=[11.2 * cm, 2.9 * cm, 2.9 * cm],
+        colWidths=SERVICE_COLUMNS,
         hAlign="LEFT",
     )
     row.setStyle(
@@ -1031,7 +1031,7 @@ def large_format_header(styles: dict[str, ParagraphStyle]) -> Table:
             Paragraph("Price", header_style),
             Paragraph("Format", header_style),
         ]],
-        colWidths=[11.2 * cm, 2.9 * cm, 2.9 * cm],
+        colWidths=SERVICE_COLUMNS,
         hAlign="LEFT",
     )
     header.setStyle(
@@ -1058,7 +1058,7 @@ def large_format_row(item: dict[str, Any], styles: dict[str, ParagraphStyle]) ->
             Paragraph(escape(amount), styles["price_cell"]),
             Paragraph(escape(format_label), styles["price_cell"]),
         ]],
-        colWidths=[11.2 * cm, 2.9 * cm, 2.9 * cm],
+        colWidths=SERVICE_COLUMNS,
         hAlign="LEFT",
     )
     row.setStyle(
@@ -1106,7 +1106,7 @@ def framed_toc_heading(
     )
     heading = Table(
         [[Paragraph(text, heading_style)]],
-        colWidths=[17.0 * cm],
+        colWidths=[CATALOGUE_WIDTH],
         hAlign="LEFT",
     )
     vertical_padding = 6 if regional else 4
@@ -1170,7 +1170,7 @@ def category_flowables(
     ]
     if category.get("titleZh"):
         result.append(Paragraph(escape(category["titleZh"]), category_zh_style))
-    result.append(Rule(17.0 * cm, accent, 0.8))
+    result.append(Rule(CATALOGUE_WIDTH, accent, 0.8))
     result.append(Spacer(1, 0.08 * cm))
     price_layout = category.get("id")
     if price_layout == "c2":
@@ -1342,7 +1342,7 @@ def create_index(styles: dict[str, ParagraphStyle]) -> list[Any]:
     return [
         Paragraph("Index", styles["index_title"]),
         Paragraph("目錄", styles["index_title_zh"]),
-        Rule(17.0 * cm, INK, 0.8),
+        Rule(CATALOGUE_WIDTH, INK, 0.8),
         Spacer(1, 0.18 * cm),
         contents,
     ]
@@ -1483,10 +1483,12 @@ def build_pdf(
     output_path.parent.mkdir(parents=True, exist_ok=True)
     styles = paragraph_styles(fonts)
     feature_frame = Frame(
-        1.7 * cm, 1.1 * cm, A4_WIDTH - 3.4 * cm, A4_HEIGHT - 2.2 * cm, id="feature"
+        CATALOGUE_MARGIN, 1.1 * cm, CATALOGUE_WIDTH, A4_HEIGHT - 2.2 * cm,
+        leftPadding=0, rightPadding=0, id="feature"
     )
     catalogue_frame = Frame(
-        1.7 * cm, 1.35 * cm, A4_WIDTH - 3.4 * cm, A4_HEIGHT - 3.0 * cm, id="catalogue"
+        CATALOGUE_MARGIN, 1.35 * cm, CATALOGUE_WIDTH, A4_HEIGHT - 3.0 * cm,
+        leftPadding=0, rightPadding=0, id="catalogue"
     )
     document = WineListDocument(
         str(output_path),
@@ -1504,7 +1506,16 @@ def build_pdf(
     document.updated_date = updated_date
     document.app_url = app_url
     story: list[Any] = []
-    add_feature_page(story, first_feature(data), asset_root, styles)
+    feature = first_feature(data)
+    if feature:
+        add_feature_page(story, feature, asset_root, styles)
+    else:
+        story.extend([
+            Spacer(1, 5 * cm),
+            Paragraph("Tin Lung Heen", styles["cover_title"]),
+            Paragraph("Master Wine List", styles["cover_title"]),
+            Paragraph("葡萄酒及飲料全單", styles["cover_chinese"]),
+        ])
     add_catalogue_pages(story, data, styles)
     document.multiBuild(story)
 

@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<title>Isolated manager catalogue UI checks</title>
+<pre id="result">Running…</pre>
+<iframe title="Isolated application under test" style="width:1200px;height:900px"></iframe>
+<script>
+window.catalogueUITests=(async()=>{
+  const result=document.querySelector('#result'),frame=document.querySelector('iframe');
+  try{
+    const base=new URL('../index.html',location.href);
+    let html=await (await fetch(base)).text();
+    // Never load the production Firebase SDK in this isolated UI harness.
+    html=html.replace(/<script\b[^>]*src="https:\/\/www\.gstatic\.com\/firebasejs\/[^"]+"[^>]*><\/script>/g,'');
+    html=html.replace('<head>',`<head><base href="${base.href}"><script>window.testAppErrors=[];window.addEventListener('error',event=>{if(event.error)testAppErrors.push(event.message);});<\/script>`);
+    const loaded=new Promise(resolve=>frame.onload=resolve);
+    frame.srcdoc=html;await loaded;
+    if(frame.contentWindow.testAppErrors.length)throw new Error(frame.contentWindow.testAppErrors.join('\n'));
+    const script=frame.contentDocument.createElement('script');
+    script.src=new URL('test_manager_catalogue_ui.js',location.href).href;
+    const ready=new Promise((resolve,reject)=>{script.onload=resolve;script.onerror=reject;});
+    frame.contentDocument.body.appendChild(script);await ready;
+    const checks=await frame.contentWindow.runCatalogueUITests();
+    result.textContent=JSON.stringify(checks,null,2);return checks;
+  }catch(error){result.textContent=error.stack;return {error:error.message};}
+})();
+</script>
+</html>
