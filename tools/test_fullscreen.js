@@ -124,8 +124,14 @@ window.runHomeScreenTests=async()=>{
       'Home Screen launches are explicitly configured as web apps');
     assert(document.querySelector('meta[name="apple-mobile-web-app-status-bar-style"]')?.content==='black',
       'Apple launch metadata requests an opaque black status bar rather than translucency');
-    assert(document.querySelector('link[rel="manifest"]')?.getAttribute('href')==='manifest.webmanifest',
-      'The relative manifest link also works on repository-subpath deployments');
+    const manifestLink=document.querySelector('link[rel="manifest"]');
+    const manifestResponse=await fetch(manifestLink.href);
+    assert(manifestResponse.ok,'The linked app manifest is served');
+    const manifest=await manifestResponse.json();
+    const siteRoot=new URL('./',location.href).href;
+    assert(new URL(manifest.start_url,manifestLink.href).href===siteRoot
+      &&new URL(manifest.scope,manifestLink.href).href===siteRoot&&manifest.display==='standalone',
+      'The manifest starts within the site root even when it is served from a subfolder');
     assert(backdrop?.getAttribute('aria-hidden')==='true',
       'A real status-area element is present and excluded from assistive navigation');
     override(navigator,'standalone',false);override(homeScreenDisplay,'matches',false);updateHomeScreenDisplay();
@@ -160,10 +166,13 @@ window.runHomeScreenTests=async()=>{
       'Customer toolbar and system backdrop form a continuous opaque charcoal surface');
     assert(getComputedStyle(document.querySelector('.pdf-link')).backgroundColor==='rgb(41, 36, 31)'
       &&getComputedStyle(document.querySelector('.pdf-link')).color==='rgb(230, 196, 119)'
+      &&getComputedStyle(q).backgroundColor===getComputedStyle(document.querySelector('.pdf-link')).backgroundColor
       &&getComputedStyle(meta).color==='rgb(212, 198, 175)',
-      'Toolbar buttons and metadata use readable gold and cream on the dark surface');
-    assert(!status.querySelector('.font-controls,.font-btn')&&parseFloat(getComputedStyle(document.body).fontSize)===20,
-      'The former large reading size is always active without a text-size switch');
+      'Toolbar buttons and search share the dark palette with readable gold and cream text');
+    const compact=document.documentElement.classList.contains('phone-compact-text');
+    assert((!compact||!phoneFontButton.hidden)&&(!tabletDevice||phoneFontButton.hidden)
+      &&parseFloat(getComputedStyle(document.body).fontSize)===(compact?16:20),
+      'Phones have a text-size switch; other devices keep the large reading size');
     assert(getComputedStyle(status).paddingTop==='0px'&&getComputedStyle(status).minHeight==='57px',
       'Customer header does not count the safe area twice');
     assert(document.querySelector('.brand').getBoundingClientRect().top>=24,
@@ -174,13 +183,17 @@ window.runHomeScreenTests=async()=>{
     navigationHidden=true;updateNavigationToggle();await pause(300);
     assert(Math.abs(status.getBoundingClientRect().top-24)<1&&getComputedStyle(side).visibility==='hidden',
       'Collapsing navigation preserves the same safe-area alignment');
+    if(innerWidth<=600)assert(status.getBoundingClientRect().width>=innerWidth-1
+      &&main.getBoundingClientRect().width>=innerWidth-1,
+      'On narrow screens the toolbar and wine list retain the full column after hiding navigation');
     localStorage.setItem(STAFF_SESSION_KEY,String(Date.now()+60000));updateStaffUI();await pause();
-    assert(getComputedStyle(backdrop).backgroundColor==='rgb(21, 57, 95)',
+    assert(getComputedStyle(backdrop).backgroundColor==='rgb(11, 19, 14)',
       'The strip follows the manager palette when manager mode is unlocked');
-    assert(getComputedStyle(status).backgroundImage.includes('gradient'),
-      'The customer toolbar change does not replace the manager glass design');
+    assert(getComputedStyle(status).backgroundColor===getComputedStyle(backdrop).backgroundColor
+      &&getComputedStyle(status).backgroundImage==='none',
+      'The manager toolbar is an opaque terminal surface');
     assert(status.getBoundingClientRect().top>=24&&getComputedStyle(status).paddingTop!=='24px',
-      'Manager glass controls stay below the strip without extra internal safe-area padding');
+      'Manager controls stay below the strip without extra internal safe-area padding');
     root.style.setProperty('--home-screen-top','0px');
     assert(getComputedStyle(backdrop).height==='0px'
       &&getComputedStyle(document.body).paddingTop==='0px',

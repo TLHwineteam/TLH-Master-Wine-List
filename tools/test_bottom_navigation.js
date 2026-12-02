@@ -130,8 +130,8 @@ window.runBottomNavigationTests=async(pointerType='touch')=>{
     const longest=C.reduce((best,c)=>navChildren(c).length>navChildren(best).length?c:best,C[0]);
     await hold(longest);
     assert(pageSubcategoryPopup.querySelectorAll('.page-subcategory-option').length===navChildren(longest).length
-      &&getComputedStyle(pageSubcategoryPopup).backgroundColor==='rgb(11, 24, 50)',
-      'Manager mode retains all subcategories in a readable dark popup');
+      &&getComputedStyle(pageSubcategoryPopup).backgroundColor==='rgb(16, 25, 19)',
+      'Manager mode retains all subcategories in the dark terminal popup');
     pageSubcategoryPopup.style.maxHeight='180px';
     const list=pageSubcategoryPopup.querySelector('.page-subcategory-list');
     assert(list.scrollHeight>list.clientHeight&&getComputedStyle(list).overflowY==='auto',

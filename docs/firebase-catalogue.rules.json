@@ -1,0 +1,195 @@
+{
+  "rules": {
+    ".read": false,
+    ".write": false,
+    "catalogueManagers": {
+      "$uid": {
+        ".read": "auth != null && auth.uid === $uid",
+        ".write": false,
+        ".validate": "newData.isBoolean()"
+      }
+    },
+    "wineCatalogue": {
+      "v1": {
+        ".read": true,
+        ".validate": "newData.hasChildren(['updatedAt', 'lastAuditId']) && !root.child('wineCatalogue/auditV1').child(newData.child('lastAuditId').val()).exists() && newData.parent().child('auditV1').child(newData.child('lastAuditId').val()).child('at').val() === newData.child('updatedAt').val()",
+        "updatedAt": {
+          ".write": "auth != null && root.child('catalogueManagers').child(auth.uid).val() === true && newData.exists()",
+          ".validate": "newData.isNumber() && newData.val() === now"
+        },
+        "lastAuditId": {
+          ".write": "auth != null && root.child('catalogueManagers').child(auth.uid).val() === true && newData.exists()",
+          ".validate": "newData.isString() && newData.val().length <= 100"
+        },
+        "changes": {
+          "$id": {
+            ".write": "auth != null && root.child('catalogueManagers').child(auth.uid).val() === true && newData.exists()",
+            ".validate": "newData.hasChildren(['key', 'hidden', 'deleted', 'auditId']) && data.child('deleted').val() !== true && newData.child('auditId').val() !== data.child('auditId').val() && !root.child('wineCatalogue/auditV1').child(newData.child('auditId').val()).exists() && newData.parent().parent().parent().child('auditV1').child(newData.child('auditId').val()).child('targetType').val() === 'changes' && newData.parent().parent().parent().child('auditV1').child(newData.child('auditId').val()).child('targetId').val() === $id && newData.parent().parent().parent().child('auditV1').child(newData.child('auditId').val()).child('key').val() === newData.child('key').val() && ((newData.child('deleted').val() === true && newData.child('hidden').val() === false && newData.parent().parent().parent().child('auditV1').child(newData.child('auditId').val()).child('action').val() === 'delete') || (newData.child('deleted').val() === false && (!data.exists() || newData.child('hidden').val() !== data.child('hidden').val()) && ((newData.child('hidden').val() === true && newData.parent().parent().parent().child('auditV1').child(newData.child('auditId').val()).child('action').val() === 'hide') || (newData.child('hidden').val() === false && newData.parent().parent().parent().child('auditV1').child(newData.child('auditId').val()).child('action').val() === 'restore'))))",
+            "auditId": {
+              ".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 100"
+            },
+            "key": {
+              ".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 2048 && (!data.exists() || newData.val() === data.val())"
+            },
+            "hidden": {
+              ".validate": "newData.isBoolean()"
+            },
+            "deleted": {
+              ".validate": "newData.isBoolean()"
+            },
+            "$other": {
+              ".validate": false
+            }
+          }
+        },
+        "additions": {
+          "$id": {
+            ".write": "auth != null && root.child('catalogueManagers').child(auth.uid).val() === true && newData.exists()",
+            ".validate": "!data.exists() && newData.hasChildren(['categoryId', 'sectionName', 'item', 'auditId']) && !root.child('wineCatalogue/auditV1').child(newData.child('auditId').val()).exists() && newData.parent().parent().parent().child('auditV1').child(newData.child('auditId').val()).child('action').val() === 'add' && newData.parent().parent().parent().child('auditV1').child(newData.child('auditId').val()).child('targetType').val() === 'additions' && newData.parent().parent().parent().child('auditV1').child(newData.child('auditId').val()).child('targetId').val() === $id && newData.parent().parent().parent().child('auditV1').child(newData.child('auditId').val()).child('key').val() === $id && newData.parent().parent().parent().child('auditV1').child(newData.child('auditId').val()).child('category/id').val() === newData.child('categoryId').val() && newData.parent().parent().parent().child('auditV1').child(newData.child('auditId').val()).child('section/name').val() === newData.child('sectionName').val()",
+            "auditId": {
+              ".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 100"
+            },
+            "categoryId": {
+              ".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 100"
+            },
+            "sectionName": {
+              ".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 500"
+            },
+            "item": {
+              ".validate": "newData.hasChildren(['catalogueId', 'section', 'v', 'name', 'nameZh', 'price', 'priceZh'])",
+              "catalogueId": {
+                ".validate": "newData.isString() && newData.val() === $id"
+              },
+              "section": {
+                ".validate": "newData.isString() && newData.val() === newData.parent().parent().child('sectionName').val()"
+              },
+              "v": {
+                ".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 50"
+              },
+              "name": {
+                ".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 500"
+              },
+              "nameZh": {
+                ".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 500"
+              },
+              "price": {
+                ".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 500"
+              },
+              "priceZh": {
+                ".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 500"
+              },
+              "$other": {
+                ".validate": false
+              }
+            },
+            "$other": {
+              ".validate": false
+            }
+          }
+        },
+        "$other": {
+          ".validate": false
+        }
+      },
+      "auditV1": {
+            ".read": "auth != null && root.child('catalogueManagers').child(auth.uid).val() === true && query.orderByChild === 'at' && query.limitToLast > 0 && query.limitToLast <= 100",
+            ".indexOn": ["at"],
+            "$auditId": {
+              ".write": "auth != null && root.child('catalogueManagers').child(auth.uid).val() === true && !data.exists() && newData.exists()",
+              ".validate": "newData.hasChildren(['action', 'key', 'targetType', 'targetId', 'actor', 'at', 'category', 'section', 'item']) && newData.parent().parent().child('v1').child(newData.child('targetType').val()).child(newData.child('targetId').val()).child('auditId').val() === $auditId && newData.parent().parent().child('v1/updatedAt').val() === now",
+              "action": {
+                ".validate": "newData.val() === 'add' || newData.val() === 'hide' || newData.val() === 'restore' || newData.val() === 'delete'"
+              },
+              "key": {
+                ".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 2048"
+              },
+              "targetType": {
+                ".validate": "newData.val() === 'additions' || newData.val() === 'changes'"
+              },
+              "targetId": {
+                ".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 100"
+              },
+              "at": {
+                ".validate": "newData.isNumber() && newData.val() === now"
+              },
+              "actor": {
+                ".validate": "newData.hasChildren(['uid', 'displayName', 'email'])",
+                "uid": {".validate": "newData.val() === auth.uid"},
+                "displayName": {".validate": "newData.isString() && newData.val() === (auth.token.name == null ? '' : auth.token.name)"},
+                "email": {".validate": "newData.isString() && newData.val() === (auth.token.email == null ? '' : auth.token.email)"},
+                "$other": {".validate": false}
+              },
+              "category": {
+                ".validate": "newData.hasChildren(['id', 'title', 'titleZh'])",
+                "id": {".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 100"},
+                "title": {".validate": "newData.isString() && newData.val().length <= 500"},
+                "titleZh": {".validate": "newData.isString() && newData.val().length <= 500"},
+                "$other": {".validate": false}
+              },
+              "section": {
+                ".validate": "newData.hasChildren(['name', 'nameZh'])",
+                "name": {".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 500"},
+                "nameZh": {".validate": "newData.isString() && newData.val().length <= 500"},
+                "$other": {".validate": false}
+              },
+              "item": {
+                ".validate": "newData.hasChildren(['section', 'v', 'name', 'nameZh', 'price', 'priceZh']) && (newData.parent().child('action').val() !== 'add' || (newData.child('v').val() === newData.parent().parent().parent().child('v1/additions').child(newData.parent().child('targetId').val()).child('item/v').val() && newData.child('name').val() === newData.parent().parent().parent().child('v1/additions').child(newData.parent().child('targetId').val()).child('item/name').val() && newData.child('nameZh').val() === newData.parent().parent().parent().child('v1/additions').child(newData.parent().child('targetId').val()).child('item/nameZh').val() && newData.child('price').val() === newData.parent().parent().parent().child('v1/additions').child(newData.parent().child('targetId').val()).child('item/price').val() && newData.child('priceZh').val() === newData.parent().parent().parent().child('v1/additions').child(newData.parent().child('targetId').val()).child('item/priceZh').val()))",
+                "catalogueId": {".validate": "newData.isString() && newData.val().length <= 100 && (newData.parent().parent().child('action').val() !== 'add' || newData.val() === newData.parent().parent().child('targetId').val())"},
+                "section": {".validate": "newData.isString() && newData.val() === newData.parent().parent().child('section/name').val()"},
+                "v": {".validate": "newData.isString() && newData.val().length <= 500"},
+                "name": {".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 500"},
+                "nameZh": {".validate": "newData.isString() && newData.val().length <= 500"},
+                "price": {".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 500"},
+                "priceZh": {".validate": "newData.isString() && newData.val().length <= 500"},
+                "$other": {".validate": false}
+              },
+              "$other": {".validate": false}
+            }
+      }
+    },
+    "managerAvatars": {
+      "v1": {
+        ".read": "auth != null && root.child('catalogueManagers').child(auth.uid).val() === true",
+        ".write": "auth != null && root.child('catalogueManagers').child(auth.uid).val() === true && (!data.child('dragon').exists() || data.child('dragon/uid').val() === auth.uid || (newData.child('dragon/uid').val() === data.child('dragon/uid').val() && newData.child('dragon/displayName').val() === data.child('dragon/displayName').val() && newData.child('dragon/email').val() === data.child('dragon/email').val() && newData.child('dragon/at').val() === data.child('dragon/at').val())) && (!data.child('wheel').exists() || data.child('wheel/uid').val() === auth.uid || (newData.child('wheel/uid').val() === data.child('wheel/uid').val() && newData.child('wheel/displayName').val() === data.child('wheel/displayName').val() && newData.child('wheel/email').val() === data.child('wheel/email').val() && newData.child('wheel/at').val() === data.child('wheel/at').val())) && (!data.child('wolf').exists() || data.child('wolf/uid').val() === auth.uid || (newData.child('wolf/uid').val() === data.child('wolf/uid').val() && newData.child('wolf/displayName').val() === data.child('wolf/displayName').val() && newData.child('wolf/email').val() === data.child('wolf/email').val() && newData.child('wolf/at').val() === data.child('wolf/at').val()))",
+        ".validate": "(!newData.child('dragon').exists() || !newData.child('wheel').exists() || newData.child('dragon/uid').val() !== newData.child('wheel/uid').val()) && (!newData.child('dragon').exists() || !newData.child('wolf').exists() || newData.child('dragon/uid').val() !== newData.child('wolf/uid').val()) && (!newData.child('wheel').exists() || !newData.child('wolf').exists() || newData.child('wheel/uid').val() !== newData.child('wolf/uid').val())",
+        "$kind": {
+          ".validate": "($kind === 'dragon' || $kind === 'wheel' || $kind === 'wolf') && newData.hasChildren(['uid', 'displayName', 'email', 'at']) && (newData.child('uid').val() !== auth.uid || (newData.child('displayName').val() === (auth.token.name == null ? '' : auth.token.name) && newData.child('email').val() === (auth.token.email == null ? '' : auth.token.email) && newData.child('at').val() === now)) && (data.child('uid').val() === newData.child('uid').val() || newData.child('uid').val() === auth.uid)",
+          "uid": {".validate": "newData.isString() && newData.val().length > 0"},
+          "displayName": {".validate": "newData.isString()"},
+          "email": {".validate": "newData.isString()"},
+          "at": {".validate": "newData.isNumber()"},
+          "$other": {".validate": false}
+        }
+      }
+    },
+    "settings": {
+      "guestLayout": {
+        ".read": true,
+        ".write": "auth != null && root.child('catalogueManagers').child(auth.uid).val() === true && newData.exists()",
+        ".validate": "newData.isString() && (newData.val() === 'default' || (newData.val().length <= 512 && newData.val().matches(/^(-c[0-9]{1,3},)*c[0-9]{1,3}(,-?c[0-9]{1,3})*$/)))"
+      },
+      "guestTheme": {
+        ".read": true,
+        ".write": "auth != null && root.child('catalogueManagers').child(auth.uid).val() === true && newData.exists()",
+        ".validate": "newData.isString() && (newData.val() === 'default' || newData.val() === 'christmas' || newData.val() === 'lunar-new-year')"
+      },
+      "remoteLock": {
+        ".read": true,
+        ".write": false
+      },
+      "siteEnabled": {
+        ".read": true,
+        ".write": false,
+        ".validate": "newData.isBoolean()"
+      }
+    },
+    "wineStock": {
+      ".read": false,
+      ".write": false
+    },
+    "test": {
+      ".read": true,
+      ".write": false
+    }
+  }
+}

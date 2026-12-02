@@ -1,0 +1,57 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 245" fill="none">
+  <defs>
+    <linearGradient id="gold" x1="0" x2="1" y2="1" gradientUnits="objectBoundingBox">
+      <stop stop-color="#fff3cd"/><stop offset=".48" stop-color="#e5c180"/><stop offset="1" stop-color="#aa7146"/>
+    </linearGradient>
+    <radialGradient id="bauble" cx=".35" cy=".29" r=".7">
+      <stop stop-color="#aa4453"/><stop offset="1" stop-color="#4f1628"/>
+    </radialGradient>
+    <radialGradient id="amber" cx=".35" cy=".3" r=".76">
+      <stop stop-color="#f8d894"/><stop offset="1" stop-color="#955932"/>
+    </radialGradient>
+    <g id="sprig" stroke-linecap="round">
+      <path d="M0 0Q49 12 104 0" stroke="#aeae7d" stroke-width="1.5"/>
+      <path d="M8 2l9-15m-4 17 10 14m-5-14 14-21m-9 22 17 18m-11-17 19-25m-13 25 21 21m-14-20 21-28m-15 28 24 20m-17-20 26-28m-18 28 24 18m-16-19 25-23m-17 23 25 12m-17-14 24-16m-17 15 24 7m-17-8 22-12" stroke="#8daf97" stroke-width="1.45"/>
+      <path d="M14 4l15 5m10-3 15 4m15-5 15 3m-31-2 16-12m9 10 17-11" stroke="#dfcf9e" stroke-width="1"/>
+    </g>
+    <path id="star" d="M0-10Q1-1 10 0Q1 1 0 10Q-1 1-10 0Q-1-1 0-10Z"/>
+    <g id="snowflake" stroke="#f8e6bf" stroke-linecap="round">
+      <path d="M0-12v24m-10.4-18 20.8 12m0-12L-10.4 6M-3-10l3 3 3-3m-6 20 3-3 3 3" />
+    </g>
+    <path id="holly" d="M0 0Q16 3 25-16Q14-10 10-17Q10-6 3-9Z" fill="#386a54" stroke="#94a77b" />
+  </defs>
+  <path d="M354-4Q299 39 252 42Q200 46 159 84" stroke="#c8b783" stroke-width="1.2"/>
+  <use href="#sprig" transform="translate(347 2) rotate(151) scale(1.33)"/>
+  <use href="#sprig" transform="translate(315 27) rotate(170) scale(1.18)"/>
+  <use href="#sprig" transform="translate(294 36) rotate(136) scale(1.25)"/>
+  <use href="#sprig" transform="translate(248 44) rotate(164)"/>
+  <use href="#sprig" transform="translate(233 49) rotate(143) scale(.8)"/>
+  <path d="M255 52v51m63-78v95" stroke="url(#gold)" stroke-width="1"/>
+  <circle cx="255" cy="138" r="31" fill="url(#bauble)" stroke="url(#gold)"/>
+  <path d="M249 108v-5h12v5m-8 2q-31 27 1 58m5-58q28 27-1 58m-31-41q27 10 56 0m-58 18q29 10 59 0" stroke="url(#gold)" opacity=".8"/>
+  <path d="M315 122h6v5m-3 0c-27 21-22 39 0 55 22-16 27-34 0-55Z" fill="#20483f" stroke="url(#gold)"/>
+  <path d="M318 129q-12 25 0 50 12-25 0-50ZM299 152h38m-32 14h26" stroke="url(#gold)" opacity=".78"/>
+  <path d="M206 58v45m-26-29v21" stroke="#dfc085" opacity=".8"/>
+  <path d="M202 103h8v6h-8z" fill="#cc9c61"/>
+  <circle cx="206" cy="124" r="15" fill="url(#amber)" stroke="#f3d9a3"/>
+  <path d="M194 120q12 11 24 0m-26 7q14 11 28 0" stroke="#fff0bd" opacity=".85"/>
+  <use href="#star" transform="translate(180 102) scale(.8)" fill="#f3d9a3"/>
+  <g transform="translate(286 43)">
+    <use href="#holly" transform="rotate(-10)"/>
+    <use href="#holly" transform="rotate(84) scale(.85)"/>
+    <use href="#holly" transform="rotate(-115) scale(1.05)"/>
+    <g fill="#ad4954" stroke="#f0a297" stroke-width=".65">
+      <circle cx="-2" cy="1" r="4.3"/><circle cx="5" cy="3" r="3.7"/><circle cx="1" cy="-4" r="3.4"/>
+    </g>
+  </g>
+  <path d="M255 104q-31-7-18-16 7-4 18 16 11-20 18-16 13 9-18 16l-12 13m12-13 13 12" stroke="#edc48b" stroke-width="1.25" stroke-linecap="round"/>
+  <g fill="#f3d9a3">
+    <use href="#star" transform="translate(193 126) scale(.76)"/>
+    <use href="#star" transform="translate(286 198) scale(.58)"/>
+    <use href="#star" transform="translate(343 98) scale(.5)"/>
+    <circle cx="222" cy="195" r="2"/><circle cx="289" cy="100" r="1.5"/><circle cx="335" cy="210" r="1.6"/>
+  </g>
+  <use href="#snowflake" transform="translate(229 161) scale(.7)" opacity=".72"/>
+  <use href="#snowflake" transform="translate(298 215) scale(.85)" opacity=".72"/>
+  <use href="#snowflake" transform="translate(346 53) scale(.7)" opacity=".72"/>
+</svg>

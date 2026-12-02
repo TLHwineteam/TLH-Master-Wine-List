@@ -1,4 +1,4 @@
-window.WINE_DATA_UPDATED_AT = "2026-11-17T01:38:01+08:00";
+window.WINE_DATA_UPDATED_AT = "2026-11-17T01:42:23+08:00";
 window.WINE_DATA = [
   {
     "id": "c0",

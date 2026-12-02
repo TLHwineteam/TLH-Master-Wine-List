@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 245" fill="none">
+  <defs>
+    <linearGradient id="silk" x2="0" y2="1">
+      <stop stop-color="#dc593d"/><stop offset=".55" stop-color="#a42a2c"/><stop offset="1" stop-color="#6e1927"/>
+    </linearGradient>
+    <g id="lantern" stroke="#efcc85">
+      <path d="M0-80v46m0 65v17m-4-1v15m4-15v18m4-18v15" stroke-width="1.2"/>
+      <path d="M-14-30h28v7h-28zm0 49h28v7h-28z" fill="#bf7848"/>
+      <ellipse cy="-2" rx="35" ry="25" fill="url(#silk)"/>
+      <ellipse cy="-2" rx="24" ry="25"/><ellipse cy="-2" rx="12" ry="25"/>
+      <path d="M-35-2q35 13 70 0M-29-16q29 11 58 0" opacity=".8"/>
+      <circle cy="40" r="3" fill="#efcc85"/>
+    </g>
+    <path id="cloud" d="M0 22h54q15 0 15-10T56 4Q51-8 39-2q-11-8-20 3H8m5 29h64m-49 8h32"/>
+  </defs>
+  <path d="M158 31q90 15 199-24M197 21q78 12 148-16" stroke="#ebbf7a" opacity=".58"/>
+  <use href="#lantern" transform="translate(245 105) scale(1.1)"/>
+  <use href="#lantern" transform="translate(322 81) scale(.82)"/>
+  <g stroke="#edb86a" stroke-linecap="round" opacity=".78">
+    <use href="#cloud" transform="translate(265 175) scale(.97)"/>
+    <use href="#cloud" transform="translate(192 194) scale(.55)"/>
+    <path d="M301 125v10m-5-5h10M195 86v12m-6-6h12m143 48v10m-5-5h10"/>
+  </g>
+</svg>

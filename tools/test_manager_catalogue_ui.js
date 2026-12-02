@@ -2,7 +2,7 @@
 window.runCatalogueUITests=async()=>{
   const saved={catalogue,catalogueAuth,catalogueManager,catalogueConnected,catalogueError,
     current,activeGroup,openCat,lang,query:q.value,markedWines,updatedAt,updateDateUnavailable,
-    stockDatabase,managerAvatarError,avatar:localStorage.getItem(MANAGER_AVATAR_KEY),staff:localStorage.getItem(STAFF_SESSION_KEY)};
+    stockDatabase,staff:localStorage.getItem(STAFF_SESSION_KEY)};
   const checks=[];
   const assert=(condition,message)=>{if(!condition)throw new Error(message);checks.push(message);};
   const copy=value=>JSON.parse(JSON.stringify(value));
@@ -41,7 +41,6 @@ window.runCatalogueUITests=async()=>{
     catalogue=new WineCatalogue(window.WINE_DATA,storage());
     catalogueAuth={currentUser:{uid:'isolated-test-manager',displayName:'Marco <manager>',email:'marco@example.test',
       getIdTokenResult:async()=>({claims:{name:'Marco <manager>',email:'marco@example.test'}})}};
-    localStorage.removeItem(MANAGER_AVATAR_KEY);
     let historyCallback,holdHistory=false,denyHistory=false,historyOff=0;
     const historyRef={
       orderByChild(field){assert(field==='at','History query uses server time ordering');return this;},
@@ -54,7 +53,7 @@ window.runCatalogueUITests=async()=>{
       off(){historyOff++;}
     };
     stockDatabase={ref:path=>{
-      if(path!=='wineCatalogue/auditV1')throw new Error('Avatar choices must not access the database.');
+      if(path!=='wineCatalogue/auditV1')throw new Error('History must use the private audit path.');
       return historyRef;
     }};
     catalogueManager=true;catalogueConnected=true;catalogueError='';
@@ -145,39 +144,21 @@ window.runCatalogueUITests=async()=>{
     lateHistory({val:()=>copy(ref.audit)});
     assert(!catalogueHistoryDialog.open&&!catalogueHistoryDialog.textContent&&historyOff>0,
       'Manager lock detaches and clears private history, ignoring late callbacks');
-    let refused=false;
-    try{await selectManagerAvatar('wheel');}catch(error){refused=true;}
-    assert(refused,'Locked customer mode cannot change the manager avatar');
     localStorage.setItem(STAFF_SESSION_KEY,String(Date.now()+60000));updateStaffUI();
     denyHistory=true;
     catalogueToolbar.querySelector('[data-action="history"]').click();
     assert(catalogueHistoryDialog.querySelector('[role="alert"]').textContent.includes('PERMISSION_DENIED <history>')&&
+      catalogueHistoryDialog.querySelector('[role="alert"]').textContent.includes('檢查紀錄讀取規則')&&
       !catalogueHistoryDialog.querySelector('history'),'Private history read errors are visible and safely escaped');
     closeCatalogueHistory();denyHistory=false;
-    lang='en';updateLanguageUI();current=AnimationLibrary.category.id;activeGroup=null;q.value='';navR();render();
-    assert(meta.textContent.includes('3'),'Library metadata derives the actual three avatar count');
-    assert(!document.querySelector('.manager-avatar-play'),'No extra Play avatar control remains in the header');
-    assert(staffButton.dataset.avatar==='wolf'&&staffButton.querySelector('img').src.includes('manager-wolf-avatar.webp'),
-      'The default manager badge uses the new full-wolf thumbnail');
-    main.querySelector('[data-animation="dragon"]').click();await Promise.resolve();
-    assert(staffButton.dataset.avatar==='dragon'&&staffButton.querySelector('img').getAttribute('src').includes('manager-dragon-avatar.webp'),
-      'Clicking a library card immediately updates the thumbnail beside Marco');
-    assert(main.querySelector('[data-avatar-owner="dragon"]').textContent==='Marco’s avatar'
-      &&staffButton.querySelector('.manager-badge-name').textContent==='Marco',
-      'The selected card and manager badge consistently identify Marco: '+
-      main.querySelector('[data-avatar-owner="dragon"]').textContent+' / '+staffButton.querySelector('.manager-badge-name').textContent);
-    catalogueManager=false;catalogueConnected=false;catalogueAuth={currentUser:null};updateCatalogueUI();
-    main.querySelector('[data-animation="wheel"]').click();await Promise.resolve();
-    assert(staffButton.dataset.avatar==='wheel'&&localStorage.getItem(MANAGER_AVATAR_KEY)==='wheel',
-      'Avatar switching is free, offline-capable and independent of Google sign-in or reservations');
-    render();renderManagerAvatarBadge();
-    assert(main.querySelector('[data-animation="wheel"]').getAttribute('aria-pressed')==='true',
-      'The saved avatar survives rerendering and remains selected');
-    await selectManagerAvatar('wolf');await selectManagerAvatar('dragon');await selectManagerAvatar('wheel');
-    assert(staffButton.dataset.avatar==='wheel'&&!animationLibrary.dialog.open,
-      'Repeated switches between all three cards never open a player or require a shared claim');
-    localStorage.setItem(MANAGER_AVATAR_KEY,'not-a-real-avatar');renderManagerAvatarBadge();
-    assert(staffButton.dataset.avatar==='wolf','An obsolete saved avatar resolves to the new wolf safely');
+    lang='en';updateLanguageUI();current='c2';activeGroup=null;q.value='';updateStaffUI();navR();render();
+    assert(staffButton.textContent==='STAFF'&&staffButton.getAttribute('aria-label')==='Lock staff mode'
+      &&!document.querySelector('canvas,.animation-dialog,[data-cat="animation-library"],.nav-capsule-orb'),
+      'Launch manager mode uses the text lock button and does not mount legacy artwork');
+    const vintage=main.querySelector('.wine[data-v="2018"] .vintage');
+    const range=document.createRange();range.selectNodeContents(vintage);
+    assert(range.getClientRects().length===1&&vintage.scrollWidth<=vintage.clientWidth+1,
+      'Manager vintage badges keep a complete four-digit year on one line');
     catalogueManager=true;catalogueConnected=true;catalogueAuth={currentUser:{uid:'isolated-test-manager'}};updateCatalogueUI();
     catalogueConnected=false;updateCatalogueUI();
     assert(catalogueToolbar.querySelector('[data-action="add"]').disabled,'Offline add is disabled');
@@ -190,9 +171,7 @@ window.runCatalogueUITests=async()=>{
     catalogueDialog.close();closeCatalogueHistory();
     catalogue=saved.catalogue;catalogueAuth=saved.catalogueAuth;catalogueManager=saved.catalogueManager;
     catalogueConnected=saved.catalogueConnected;catalogueError=saved.catalogueError;
-    stockDatabase=saved.stockDatabase;managerAvatarError=saved.managerAvatarError;
-    if(saved.avatar===null)localStorage.removeItem(MANAGER_AVATAR_KEY);
-    else localStorage.setItem(MANAGER_AVATAR_KEY,saved.avatar);
+    stockDatabase=saved.stockDatabase;
     current=saved.current;activeGroup=saved.activeGroup;openCat=saved.openCat;lang=saved.lang;q.value=saved.query;
     markedWines=saved.markedWines;catalogueBusy=false;
     if(saved.staff===null)localStorage.removeItem(STAFF_SESSION_KEY);
