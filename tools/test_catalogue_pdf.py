@@ -5,7 +5,11 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from generate_wine_list_pdf import WineDataError, first_feature, load_wine_data
+from reportlab.platypus import Spacer
+
+from generate_wine_list_pdf import (
+    CatalogueRow, WineDataError, first_feature, load_wine_data, paginate_catalogue,
+)
 
 
 class CataloguePDFTests(unittest.TestCase):
@@ -56,6 +60,22 @@ class CataloguePDFTests(unittest.TestCase):
             or category["title"] == "The Animation Library"
             for category in data
         ))
+
+    def test_pagination_moves_rows_to_avoid_a_sparse_tail(self):
+        rows = [CatalogueRow([Spacer(1, 10)]) for _ in range(7)]
+        pages = paginate_catalogue(rows, 60)
+        self.assertEqual(sorted(map(len, pages)), [3, 4])
+        self.assertEqual([item for page in pages for item in page],
+                         [row.flowables[0] for row in rows])
+
+    def test_pagination_reserves_room_for_titles_and_continuation_columns(self):
+        title, header = Spacer(1, 14), Spacer(1, 10)
+        rows = [CatalogueRow([title, Spacer(1, 10)])]
+        rows.extend(CatalogueRow([Spacer(1, 10)], header) for _ in range(5))
+        first, second = paginate_catalogue(rows, 45)
+        self.assertIs(first[0], title)
+        self.assertIs(second[0], header)
+        self.assertEqual((len(first), len(second)), (4, 4))
 
 
 if __name__ == "__main__":

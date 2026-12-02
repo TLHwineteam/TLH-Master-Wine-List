@@ -5,7 +5,7 @@ from __future__ import annotations
 
 import argparse
 from collections import Counter
-import re
+from itertools import groupby
 import sys
 import unicodedata
 from pathlib import Path
@@ -14,7 +14,10 @@ from pypdf import PdfReader
 
 from generate_wine_list_pdf import (
     DEFAULT_APP_URL,
+    FEATURE_TITLE,
+    MASTER_INDEX_TITLE,
     WineDataError,
+    catalogue_groups,
     count_distinct_wines,
     first_feature,
     load_wine_data,
@@ -25,6 +28,72 @@ from generate_wine_list_pdf import (
 def fail(message: str) -> None:
     print(f"PDF validation failed: {message}", file=sys.stderr)
     raise SystemExit(1)
+
+
+def check_overview(reader: PdfReader, page_texts: list[str], titles: list[str]) -> None:
+    lines = [line.strip() for line in page_texts[1].splitlines()]
+    if "Overview Index" not in lines or "總覽目錄" not in lines:
+        fail("page 2 must be the bilingual overview index")
+    overview = lines[lines.index("總覽目錄") + 1:]
+    entries = [
+        (int(line), overview[offset + 1])
+        for offset, line in enumerate(overview[:-1])
+        if line.isdecimal()
+    ]
+    if [title for _, title in entries] != titles:
+        fail("the overview must list the front categories in order, then Index and Master Wine List")
+    destinations = [target for _, target in internal_links(reader, 1)]
+    if list(key for key, _ in groupby(destinations)) != [
+        key for key, _ in groupby(page for page, _ in entries)
+    ]:
+        fail("the overview links do not match the printed page numbers")
+    for page, title in entries:
+        heading = "Index" if title == MASTER_INDEX_TITLE else title
+        if not 3 <= page <= len(page_texts) or heading not in {
+            line.strip() for line in page_texts[page - 1].splitlines()
+        }:
+            fail(f"overview entry {title!r} does not point to its heading")
+
+
+def internal_links(reader: PdfReader, offset: int) -> list[tuple[list, int]]:
+    links = []
+    for ref in reader.pages[offset].get("/Annots", []):
+        annotation = ref.get_object()
+        if "/Dest" in annotation:
+            page = reader.get_page_number(annotation["/Dest"][0].get_object()) + 1
+            links.append((annotation["/Rect"], page))
+    return links
+
+
+def check_index_navigation(
+    reader: PdfReader, page_texts: list[str], index_start: int, index_pages: list[str]
+) -> None:
+    index_end = index_start + len(index_pages)
+    if not index_pages or index_end >= len(page_texts):
+        fail("could not separate the detailed index from the catalogue")
+    for offset, text in enumerate(page_texts):
+        links = internal_links(reader, offset)
+        if index_start <= offset < index_end:
+            lines = [line.strip() for line in text.splitlines()]
+            page_number = str(offset + 1)
+            if page_number not in lines:
+                fail(f"detailed index page {page_number} has no page number")
+            entries = [
+                int(line) for line in lines[lines.index(page_number) + 1:]
+                if line.isdecimal()
+            ]
+            midpoint = float(reader.pages[offset].mediabox.width) / 2
+            numbers = [target for rect, target in links if rect[0] > midpoint]
+            labels = [target for rect, target in links if rect[0] < midpoint]
+            if not entries or any(not index_end < page <= len(page_texts) for page in entries):
+                fail(f"detailed index page {offset + 1} has invalid page numbers")
+            if numbers != entries or labels != entries:
+                fail(f"detailed index page {offset + 1} has missing or incorrect links")
+        elif offset >= 2:
+            footer_links = [target for rect, target in links if rect[3] < 35]
+            expected_page = 2 if offset < index_start else index_start + 1
+            if "Index / 目錄" not in text or footer_links != [expected_page]:
+                fail(f"page {offset + 1} must link back to the index on page {expected_page}")
 
 
 def main() -> None:
@@ -57,15 +126,21 @@ def main() -> None:
         fail(str(error))
 
     reader = PdfReader(str(path))
-    if not reader.pages:
-        fail("document has no pages")
+    if len(reader.pages) < 3:
+        fail("document must contain a welcome cover, overview and catalogue")
 
     first_page = reader.pages[0]
     width = float(first_page.mediabox.width)
     height = float(first_page.mediabox.height)
     if abs(width - 595.28) > 1 or abs(height - 841.89) > 1:
         fail(f"first page is not A4 portrait ({width:.2f} x {height:.2f} pt)")
-    first_page_text = first_page.extract_text() or ""
+    page_texts = [page.extract_text() or "" for page in reader.pages]
+    first_page_text = page_texts[0]
+    for label in ("Master Wine List", "By Your Sommelier Team", "Benson, Marco and Jin"):
+        if label not in first_page_text:
+            fail(f"the welcome cover is missing {label!r}")
+    if not first_page.images:
+        fail("the welcome cover is missing the restaurant logo")
     if "APP" not in first_page_text:
         fail("first page is missing the APP button")
     app_link_found = False
@@ -78,7 +153,7 @@ def main() -> None:
     if not app_link_found:
         fail(f"first page APP button does not link to {args.app_url}")
 
-    text = "\n".join(page.extract_text() or "" for page in reader.pages)
+    text = "\n".join(page_texts)
     for expected in (
         "Seasonal Selection",
         "Index",
@@ -88,8 +163,16 @@ def main() -> None:
         if expected not in text:
             fail(f"expected text not found: {expected!r}")
     feature = first_feature(wine_data)
-    if feature and "Wine of The Month" not in first_page_text:
-        fail("the active featured wine is missing its first-page heading")
+    if feature and FEATURE_TITLE not in page_texts[2]:
+        fail("Wine of The Month must follow the overview index")
+    front, master = catalogue_groups(wine_data)
+    overview_titles = ([FEATURE_TITLE] if feature else []) + [
+        category["title"] for category in front
+    ]
+    if master:
+        overview_titles.append(MASTER_INDEX_TITLE)
+    check_overview(reader, page_texts, overview_titles)
+
     def comparable(value: str) -> str:
         # Some PDF font encodings extract combining marks as null glyphs.
         decomposed = unicodedata.normalize("NFD", value)
@@ -105,8 +188,7 @@ def main() -> None:
     for label, occurrences in listings.items():
         if compact_text.count(label) < occurrences:
             fail(f"missing active listing or translation in the PDF: {label!r}")
-    for page_number, page in enumerate(reader.pages, start=1):
-        page_text = page.extract_text() or ""
+    for page_number, page_text in enumerate(page_texts, start=1):
         for expected in (f"{expected_count} selections", f"Updated {expected_date}"):
             if expected not in page_text:
                 fail(f"page {page_number} is missing metadata: {expected!r}")
@@ -114,20 +196,19 @@ def main() -> None:
     index_start = next(
         (
             page_number
-            for page_number, page in enumerate(reader.pages)
-            if "Index" in (page.extract_text() or "")
-            and "目錄" in (page.extract_text() or "")
+            for page_number, page_text in enumerate(page_texts)
+            if {"Index", "目錄"}.issubset(line.strip() for line in page_text.splitlines())
         ),
         None,
     )
     if index_start is None:
         fail("document must contain an index")
     index_pages = []
-    for page in reader.pages[index_start:]:
-        page_text = page.extract_text() or ""
-        if re.search(r"(?m)^(?:NV|\d{4})\s+", page_text):
+    for page_text in page_texts[index_start:]:
+        if "Index / 目錄" in page_text:
             break
         index_pages.append(page_text)
+    check_index_navigation(reader, page_texts, index_start, index_pages)
     index_lines = [
         line.strip()
         for line in "\n".join(index_pages).splitlines()

@@ -24,21 +24,25 @@ narrow panes place prices below the name. Displayed prices use `HK$` and
 retain their original serving labels and sizes. These web presentation changes
 do not affect manager mode, `data/wines.js`, or the PDF.
 
-The generated PDF still displays the wine-data update date in **Hong Kong time
-(UTC+8)**, not the visitor's time zone or the current date.
-Generation saves the source file's modification timestamp as
-`window.WINE_DATA_UPDATED_AT` at the top of `data/wines.js`, preserving the
-file's original modification time. Repeating generation without editing the
-data therefore keeps the same update date. The app reads this saved timestamp
-without a network request, including when opened locally or on a static host
-without a `Last-Modified` header. Older data files without this metadata still
-use the server header when available.
+The date at the top right of every PDF page is the **generation date in Hong
+Kong (UTC+8)**. It refreshes on every successful run even if an export carried
+an older date or the file's modification time did not change. The generator
+saves the same timestamp as `window.WINE_DATA_UPDATED_AT` in `data/wines.js`
+without changing the wine entries.
 
 On all devices the app's **PDF** button opens `TLH-Master-Wine-List.pdf`
 directly in the browser's PDF viewer. A4 is preserved for print;
-names, translations and prices are 12.4–12.5 pt in wider columns that
-paginate as whole rows.
+names, translations and prices are 12.4–12.5 pt. Entries have generous, consistent
+space around their dividers across bottle, glass and spirits lists without
+separating the English name from its translation. Pagination measures the
+wrapped bilingual rows, keeps headings with their first listing, and balances
+continuation pages to avoid one- or two-listing spillovers where space allows.
+Serving-column labels repeat on continuation pages. Category order, the live
+index and fixed price footers are preserved.
 The first PDF page includes an **APP** button linking back to the deployed app.
+It uses the same logo and sommelier credit as the web welcome screen. The
+overview on page 2 lists the opening categories and ends with a link to
+**Index and Master Wine List**.
 The generated PDF must be included in the published site. The default app link
 is `https://tlhwineteam.github.io/TLH-Master-Wine-List/?from=pdf`. The
 `from=pdf` parameter lets the app skip its welcome cover on PDF returns. Use
@@ -149,19 +153,15 @@ python3 -m pip install -r tools/requirements.txt
 
 ## Generate
 
-Run either command from the repository root after changing `data/wines.js`:
+Run this from the repository root after changing `data/wines.js`:
 
 ```sh
-python3 tools/generate_wine_list_pdf.py
-# or
-make pdf
+make -f tools/Makefile pdf-update
 ```
 
-For a no-Copilot update, a colleague can use either of these two approaches:
-
-1. Edit and save `data/wines.js`.
-2. In Terminal, run `make pdf-update`. This generates and validates the PDF
-   in one command.
+This generates and validates the PDF in order. Only `tools/Makefile` is
+needed. To generate without running the checker, use
+`make -f tools/Makefile pdf` or `python3 tools/generate_wine_list_pdf.py`.
 
 On macOS, after the one-time setup, they can instead double-click
 `scripts/generate-wine-list.command`. It generates, validates, and opens the
@@ -186,9 +186,10 @@ as `data/wines.js` before regenerating. Hidden entries are preserved in that
 source for restoration but excluded from the customer PDF.
 
 The default output is `TLH-Master-Wine-List.pdf`. It can be changed with
-`--output`, and the source data can be changed with `--data`. Relative image
-paths in a wine record are resolved from the repository root by default; set
-`--asset-root` when generating from another project directory.
+`--output`, and the source data can be changed with `--data`. Relative wine
+images and the required `images/tin-lung-heen-logo.png` are resolved from the
+repository root by default; use `--asset-root` to point to a different copy
+of those assets.
 
 ```sh
 python3 tools/generate_wine_list_pdf.py \
@@ -335,7 +336,7 @@ python3 tools/generate_wine_list_pdf.py \
 ## Check the output
 
 ```sh
-make pdf-check
+make -f tools/Makefile pdf-check
 ```
 
 The check verifies that the PDF exists, is A4, has pages, contains the wine-list
@@ -345,31 +346,34 @@ visually inspecting a customer-facing revision.
 
 ## Layout and pagination
 
-The first page uses the same warm paper treatment as the catalogue, with a
-burgundy wine-of-the-month masthead, centred bottle, bilingual title and
-description, price stack, and legal footer. The remaining list is a compact, paginated
-catalogue with aligned wine-and-price columns to accommodate the complete live
-data set. Wine rows use the full printable width and larger type for
-phone-friendly reading. Every page, including Wine of the Month, displays the
-selection count and `Updated` date in its repeating header, and has a footer
-page number. The Seasonal Selection follows the Wine of the Month, and a
-live two-page page-number index is inserted before the regional catalogue. The
-index lists top-level categories plus broad regional anchors (such as Tuscany,
+The welcome cover uses warm ivory paper, a burgundy title, the restaurant
+logo and the sommelier credit. The next page is a bilingual overview with
+clickable page references. Wine of the Month follows, with its centred bottle,
+parallel bilingual copy and price stack, then Seasonal Selection and the other
+opening categories. The overview's final link lands on the detailed index,
+which remains immediately before the regional catalogue. Every page retains
+the selection count, `Updated` date, page number and fixed legal footer.
+The detailed index lists categories plus broad regional anchors (such as Tuscany,
 Bordeaux, Burgundy, Germany, and Spain), alongside curated grape-style groups
 for International Wines. It excludes smaller appellations, producer, and
 estate highlights that are already visually distinct within the catalogue.
-Index entries use aligned page numbers without dotted leaders. Categories
-normally start on a new page, with Whiskies permitted to follow the final
-Digestifs entries when that prevents a sparse continuation page.
-Cocktails/Digestives and Whiskies use a denser row treatment to avoid nearly
-empty continuation pages. The catalogue is black, except for
+In the detailed index, each category or region name and its page number are
+clickable. On the wine and beverage pages, the discreet **Index / 目錄** link
+in the lower-left margin returns to the overview from opening sections and
+to the detailed index from the master catalogue. Index entries use 14 pt
+category labels and 12.5 pt subsection labels, with aligned page numbers and
+no dotted leaders. Fine gold rules and extra space separate category groups.
+The index balances these groups across pages and repeats the bilingual title
+on each page. Catalogue categories
+normally start on a new page. Rows use the full printable width, aligned
+prices and consistent entry spacing. The catalogue is black, except for
 burgundy headings and dividers used to distinguish Seasonal Selection,
 Wine by the Glass, Premium Collection, and Sommelier Selection, as well as the
 Wine of the Month page.
 
 Regional catalogues use three levels of navigation: category titles, larger
 regional headings, and smaller local appellation or producer headings. Regional
-and local headings use enlarged type, warm paper fills, and thin gold
+and local headings are centred in warm paper fills with thin gold
 picture-frame rules for clearer scanning on screen and in print. For example,
 Burgundy is displayed above Chablis and other Burgundian appellations, while
 Bordeaux, Loire Valley, and Rhone Valley use the larger regional style.

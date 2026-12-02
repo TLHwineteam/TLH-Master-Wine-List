@@ -209,14 +209,14 @@ Live web changes do **not** rewrite an existing PDF or GitHub file.
 
 1. While online with a loaded catalogue, choose **Export wines.js**.
 2. Save the download as repository `data/wines.js`.
-3. Run `make pdf-update`, then publish `data/wines.js` and the regenerated
-   `TLH-Master-Wine-List.pdf`.
+3. From the project root, run `make -f tools/Makefile pdf-update`, then publish
+   `data/wines.js` and the regenerated `TLH-Master-Wine-List.pdf`.
 
 The export preserves hidden items as `catalogueHidden: true` so they can be
 restored. The PDF loader excludes those items. Deleted items are omitted.
 Publishing an exported source does not add a second copy of shared additions.
-If the featured wine is hidden/deleted, the PDF uses a plain title cover rather
-than silently promoting an unrelated wine to Wine of the Month.
+If the featured wine is hidden/deleted, the PDF retains the welcome cover and
+omits Wine of the Month from the overview rather than promoting an unrelated wine.
 
 Keep periodic downloaded exports and Firebase backups. Do not clear the shared
 `wineCatalogue/v1` node as a stock reset: it holds additions and deletion
@@ -224,7 +224,8 @@ markers, not just temporary availability.
 
 ## Development checks
 
-Run `python3 -m unittest discover -s tools -p 'test_*.py'` and `make pdf-update`.
+Run `python3 -m unittest discover -s tools -p 'test_*.py'` and
+`make -f tools/Makefile pdf-update` from the project root.
 Serve the repository locally (for example `python3 -m http.server 8766`) and
 open `tools/test_manager_catalogue.html` in a browser to exercise two isolated
 clients, concurrent edits, permissions, cache failures, and export/deduplication

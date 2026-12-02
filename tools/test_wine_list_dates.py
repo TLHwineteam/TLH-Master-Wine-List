@@ -38,34 +38,30 @@ class WineListDateTests(unittest.TestCase):
         self.assertEqual(updated_date_for_file(self.path), "30 October 2026")
 
     def test_stamping_preserves_data_and_modification_time(self):
-        self.set_modified("2026-10-29T17:05:00+00:00")
+        self.set_modified("2026-10-17T17:05:00+00:00")
+        generated_at = datetime.fromisoformat("2026-10-29T17:05:00+00:00")
         original_time = self.path.stat().st_mtime_ns
         original_data = load_wine_data(self.path)
-        stamp_updated_date(self.path)
+        stamp_updated_date(self.path, generated_at)
         stamped_source = self.path.read_text(encoding="utf-8")
         self.assertIn('"2026-10-30T01:05:00+08:00"', stamped_source)
         self.assertEqual(load_wine_data(self.path), original_data)
         self.assertEqual(self.path.stat().st_mtime_ns, original_time)
         self.assertEqual(updated_date_for_file(self.path), "30 October 2026")
-        stamp_updated_date(self.path)
+        stamp_updated_date(self.path, generated_at)
         self.assertEqual(self.path.read_text(encoding="utf-8"), stamped_source)
         self.assertEqual(self.path.stat().st_mtime_ns, original_time)
 
     def test_saved_date_survives_publishing(self):
         self.set_modified("2026-10-29T17:05:00+00:00")
-        stamp_updated_date(self.path)
+        stamp_updated_date(self.path, datetime.fromisoformat("2026-10-29T17:05:00+00:00"))
         self.set_modified("2026-11-02T00:00:00+00:00")
         self.assertEqual(updated_date_for_file(self.path), "30 October 2026")
 
-    def test_data_edit_refreshes_existing_stamp(self):
+    def test_regeneration_refreshes_existing_stamp_even_if_mtime_is_older(self):
         self.set_modified("2026-10-29T17:05:00+00:00")
-        stamp_updated_date(self.path)
-        self.path.write_text(
-            self.path.read_text(encoding="utf-8").replace("Test wine", "New wine"),
-            encoding="utf-8",
-        )
-        self.set_modified("2026-10-31T16:30:00+00:00")
-        stamp_updated_date(self.path)
+        stamp_updated_date(self.path, datetime.fromisoformat("2026-10-29T17:05:00+00:00"))
+        stamp_updated_date(self.path, datetime.fromisoformat("2026-10-31T16:00:00+00:00"))
         self.assertEqual(updated_date_for_file(self.path), "1 November 2026")
         self.assertEqual(
             self.path.read_text(encoding="utf-8").count("WINE_DATA_UPDATED_AT"), 1

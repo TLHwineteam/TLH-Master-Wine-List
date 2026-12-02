@@ -11,6 +11,8 @@ import sys
 import unicodedata
 from dataclasses import dataclass
 from datetime import datetime, timedelta, timezone
+from functools import partial
+from itertools import accumulate
 from pathlib import Path
 from typing import Any
 
@@ -27,7 +29,6 @@ from reportlab.platypus import (
     Flowable,
     Frame,
     Image,
-    KeepTogether,
     NextPageTemplate,
     PageBreak,
     PageTemplate,
@@ -58,9 +59,17 @@ WINE_REGION_WORDS = frozenset(
     "fronsac".split()
 )
 DEFAULT_APP_URL = "https://tlhwineteam.github.io/TLH-Master-Wine-List/?from=pdf"
+WELCOME_LOGO = "images/tin-lung-heen-logo.png"
+FEATURE_TITLE = "Wine of The Month"
+MASTER_INDEX_TITLE = "Index and Master Wine List"
+MASTER_INDEX_DESTINATION = "overview-master"
+OVERVIEW_INDEX_DESTINATION = "overview-index"
 A4_WIDTH, A4_HEIGHT = A4
 CATALOGUE_MARGIN = 0.9 * cm
 CATALOGUE_WIDTH = A4_WIDTH - 2 * CATALOGUE_MARGIN
+CATALOGUE_FRAME_HEIGHT = A4_HEIGHT - 3.0 * cm
+CATALOGUE_FRAME_PADDING = 6
+CATALOGUE_BODY_HEIGHT = CATALOGUE_FRAME_HEIGHT - 2 * CATALOGUE_FRAME_PADDING
 SERVICE_COLUMNS = (CATALOGUE_WIDTH - 6.4 * cm, 3.2 * cm, 3.2 * cm)
 PRIORITY_CATEGORY_IDS = frozenset({"c1", "c2", "c6", "c7"})
 INDEX_REGIONAL_CATEGORY_IDS = frozenset(
@@ -168,36 +177,6 @@ REGIONAL_GROUP_STARTS = {
         "Rioja": ("Spain", "西班牙"),
     },
 }
-MANUAL_PAGE_BREAKS = frozenset(
-    {
-        ("c2", "Dessert"),
-        ("c8", "Sicilia"),
-        ("c11", "Blanc de Noirs"),
-        ("c12", "Piemonte"),
-        ("c13", "Rheinhessen"),
-        ("c19", "Basilicata"),
-        ("c6", "Red"),
-        ("c20", "Marsannay"),
-        ("c20", "Saint-Émilion"),
-        ("c21", "Costers del Segre"),
-        ("c23", "France"),
-        ("c18", "Spain"),
-    }
-)
-COMPACT_FRENCH_TAIL_SECTIONS = frozenset(
-    {
-        "Cote Chalonnaise",
-        "Beaujolais",
-        "Loire Valley",
-        "Northern Rhone",
-        "M. Chapoutier",
-        "E. Guigal",
-        "Southern Rhone",
-        "Château de Beaucastel",
-    }
-)
-
-
 class WineDataError(ValueError):
     """Raised when the web application's wine data cannot produce a catalogue."""
 
@@ -226,15 +205,21 @@ class Rule(Flowable):
 
 
 class WineListDocument(BaseDocTemplate):
-    """Add live category and section page numbers to the generated index."""
+    """Collect live page numbers for the overview and detailed index."""
+
+    def beforeDocument(self) -> None:
+        self.index_entry_number = 0
 
     def afterFlowable(self, flowable: Flowable) -> None:
-        if not hasattr(flowable, "toc_level"):
-            return
-        self.notify(
-            "TOCEntry",
-            (flowable.toc_level, flowable.toc_text, self.page),
-        )
+        if hasattr(flowable, "overview_entry"):
+            key, label = flowable.overview_entry
+            self.canv.bookmarkPage(key)
+            self.notify("OverviewEntry", (0, label, self.page, key))
+        if hasattr(flowable, "toc_level"):
+            self.index_entry_number += 1
+            key = f"master-entry-{self.index_entry_number}"
+            self.canv.bookmarkPage(key)
+            self.notify("TOCEntry", (flowable.toc_level, flowable.toc_text, self.page, key))
 
 
 def parse_args() -> argparse.Namespace:
@@ -257,7 +242,7 @@ def parse_args() -> argparse.Namespace:
         "--asset-root",
         type=Path,
         default=Path("."),
-        help="base directory for relative wine image paths (default: repository root)",
+        help="base directory for the welcome logo and relative wine images (default: repository root)",
     )
     parser.add_argument(
         "--cjk-font",
@@ -416,11 +401,16 @@ UPDATED_AT_PATTERN = re.compile(
 HONG_KONG_TIME = timezone(timedelta(hours=8))
 
 
-def stamp_updated_date(path: Path) -> None:
+def format_updated_date(timestamp: datetime) -> str:
+    local = timestamp.astimezone(HONG_KONG_TIME)
+    return f"{local.day} {local:%B} {local.year}"
+
+
+def stamp_updated_date(path: Path, generated_at: datetime) -> None:
     try:
         source = path.read_text(encoding="utf-8")
         stat = path.stat()
-        timestamp = datetime.fromtimestamp(stat.st_mtime, HONG_KONG_TIME).isoformat(
+        timestamp = generated_at.astimezone(HONG_KONG_TIME).isoformat(
             timespec="seconds"
         )
         assignment = f'window.WINE_DATA_UPDATED_AT = "{timestamp}";'
@@ -450,9 +440,7 @@ def updated_date_for_file(path: Path) -> str:
         raise WineDataError(f"could not read modification date for {path}: {error}") from error
     except ValueError as error:
         raise WineDataError(f"invalid update timestamp in {path}: {error}") from error
-    modified_at = modified_at.astimezone(HONG_KONG_TIME)
-    month = modified_at.strftime("%B")
-    return f"{modified_at.day} {month} {modified_at.year}"
+    return format_updated_date(modified_at)
 
 
 def register_fonts(cjk_font_path: Path | None) -> Fonts:
@@ -827,6 +815,49 @@ def stacked_price(price: str) -> str:
     return "<br/>".join(escape(fragment) for fragment in split_price(price))
 
 
+def add_welcome_page(
+    story: list[Any], asset_root: Path, styles: dict[str, ParagraphStyle]
+) -> None:
+    logo_path = resolve_asset(asset_root, WELCOME_LOGO)
+    if logo_path is None:
+        raise WineDataError(f"welcome logo not found: {asset_root / WELCOME_LOGO}")
+    logo = Image(str(logo_path), mask="auto")
+    aspect = logo.imageHeight / logo.imageWidth
+    logo.drawWidth = 11 * cm
+    logo.drawHeight = logo.drawWidth * aspect
+    logo.hAlign = "CENTER"
+    divider = Rule(2.4 * cm, GOLD, 0.8)
+    divider.hAlign = "CENTER"
+    story.extend([
+        Spacer(1, 7.8 * cm),
+        logo,
+        Spacer(1, 0.85 * cm),
+        Paragraph("Master Wine List", styles["cover_title"]),
+        Paragraph("葡萄酒及飲料全單", styles["index_title_zh"]),
+        Spacer(1, 0.42 * cm),
+        divider,
+        Spacer(1, 5.3 * cm),
+        Paragraph(
+            "By Your Sommelier Team<br/><font color='#171411'>Benson, Marco and Jin</font>",
+            ParagraphStyle(
+                "WelcomeCredit", parent=styles["footer"], fontName="Times-Roman",
+                fontSize=15, leading=24, textColor=MUTED,
+            ),
+        ),
+    ])
+
+
+def overview_entry(
+    heading: Flowable, key: str, title: str, title_zh: str | None,
+    styles: dict[str, ParagraphStyle],
+) -> None:
+    label = escape(title)
+    if title_zh:
+        cjk = styles["index_title_zh"].fontName
+        label += f"<br/><font name='{cjk}' size='11'>{escape(title_zh)}</font>"
+    heading.overview_entry = (key, label)
+
+
 def add_feature_page(
     story: list[Any],
     item: dict[str, Any],
@@ -834,8 +865,11 @@ def add_feature_page(
     styles: dict[str, ParagraphStyle],
 ) -> None:
     story.append(Spacer(1, 1.05 * cm))
-    story.append(Paragraph("Wine of The Month", styles["cover_title"]))
-    story.append(Paragraph("本月葡萄酒推介", styles["cover_chinese"]))
+    heading = Paragraph(FEATURE_TITLE, styles["cover_title"])
+    title_zh = "本月葡萄酒推介"
+    overview_entry(heading, "overview-feature", FEATURE_TITLE, title_zh, styles)
+    story.append(heading)
+    story.append(Paragraph(title_zh, styles["cover_chinese"]))
 
     image_path = resolve_asset(asset_root, item.get("image"))
     if image_path:
@@ -916,28 +950,22 @@ def wine_name_cell(item: dict[str, Any], styles: dict[str, ParagraphStyle]) -> l
     return name_flowables
 
 
-def wine_row(
-    item: dict[str, Any], styles: dict[str, ParagraphStyle], compact: bool = False
-) -> Table:
-    name_flowables = wine_name_cell(item, styles)
-    row = Table(
-        [[name_flowables, Paragraph(stacked_price(item["price"]), styles["price_cell"])]],
-        colWidths=[CATALOGUE_WIDTH - 3.8 * cm, 3.8 * cm],
-        hAlign="LEFT",
-    )
-    row.setStyle(
-        TableStyle(
-            [
-                ("VALIGN", (0, 0), (-1, -1), "TOP"),
-                ("LEFTPADDING", (0, 0), (-1, -1), 0),
-                ("RIGHTPADDING", (0, 0), (-1, -1), 0),
-                ("TOPPADDING", (0, 0), (-1, -1), 2 if compact else 5),
-                ("BOTTOMPADDING", (0, 0), (-1, -1), 2 if compact else 5),
-                ("LINEBELOW", (0, 0), (-1, -1), 0.25, RULE),
-            ]
-        )
-    )
-    return row
+def catalogue_entry(cells: list[Any], widths: tuple[float, ...]) -> Table:
+    return Table([cells], colWidths=widths, hAlign="LEFT", style=[
+        ("VALIGN", (0, 0), (-1, -1), "TOP"),
+        ("LEFTPADDING", (0, 0), (-1, -1), 0),
+        ("RIGHTPADDING", (0, 0), (-1, -1), 0),
+        ("TOPPADDING", (0, 0), (-1, -1), 9),
+        ("BOTTOMPADDING", (0, 0), (-1, -1), 9),
+        ("LINEBELOW", (0, 0), (-1, -1), 0.25, RULE),
+    ])
+
+
+def wine_row(item: dict[str, Any], styles: dict[str, ParagraphStyle]) -> Table:
+    return catalogue_entry([
+        wine_name_cell(item, styles),
+        Paragraph(stacked_price(item["price"]), styles["price_cell"]),
+    ], (CATALOGUE_WIDTH - 3.8 * cm, 3.8 * cm))
 
 
 def shared_price_style(
@@ -979,7 +1007,7 @@ def wine_by_glass_header(
 
 
 def wine_by_glass_row(
-    item: dict[str, Any], styles: dict[str, ParagraphStyle], compact: bool = False
+    item: dict[str, Any], styles: dict[str, ParagraphStyle]
 ) -> Table:
     components = price_components(item["price"])
     glass_amount, glass_size = components.get("glass", ("—", ""))
@@ -987,28 +1015,11 @@ def wine_by_glass_row(
     glass_markup = escape(glass_amount)
     if glass_size:
         glass_markup += f"<br/><font size='7.5'>({escape(glass_size)})</font>"
-    row = Table(
-        [[
-            wine_name_cell(item, styles),
-            Paragraph(glass_markup, styles["price_cell"]),
-            Paragraph(escape(bottle_amount), styles["price_cell"]),
-        ]],
-        colWidths=SERVICE_COLUMNS,
-        hAlign="LEFT",
-    )
-    row.setStyle(
-        TableStyle(
-            [
-                ("VALIGN", (0, 0), (-1, -1), "TOP"),
-                ("LEFTPADDING", (0, 0), (-1, -1), 0),
-                ("RIGHTPADDING", (0, 0), (-1, -1), 0),
-                ("TOPPADDING", (0, 0), (-1, -1), 2 if compact else 5),
-                ("BOTTOMPADDING", (0, 0), (-1, -1), 2 if compact else 5),
-                ("LINEBELOW", (0, 0), (-1, -1), 0.25, RULE),
-            ]
-        )
-    )
-    return row
+    return catalogue_entry([
+        wine_name_cell(item, styles),
+        Paragraph(glass_markup, styles["price_cell"]),
+        Paragraph(escape(bottle_amount), styles["price_cell"]),
+    ], SERVICE_COLUMNS)
 
 
 def digestif_header(styles: dict[str, ParagraphStyle]) -> Table:
@@ -1052,28 +1063,11 @@ def large_format_header(styles: dict[str, ParagraphStyle]) -> Table:
 def large_format_row(item: dict[str, Any], styles: dict[str, ParagraphStyle]) -> Table:
     amount, *format_parts = split_price(item["price"])
     format_label = " · ".join(format_parts) or "—"
-    row = Table(
-        [[
-            wine_name_cell(item, styles),
-            Paragraph(escape(amount), styles["price_cell"]),
-            Paragraph(escape(format_label), styles["price_cell"]),
-        ]],
-        colWidths=SERVICE_COLUMNS,
-        hAlign="LEFT",
-    )
-    row.setStyle(
-        TableStyle(
-            [
-                ("VALIGN", (0, 0), (-1, -1), "TOP"),
-                ("LEFTPADDING", (0, 0), (-1, -1), 0),
-                ("RIGHTPADDING", (0, 0), (-1, -1), 0),
-                ("TOPPADDING", (0, 0), (-1, -1), 3),
-                ("BOTTOMPADDING", (0, 0), (-1, -1), 3),
-                ("LINEBELOW", (0, 0), (-1, -1), 0.25, RULE),
-            ]
-        )
-    )
-    return row
+    return catalogue_entry([
+        wine_name_cell(item, styles),
+        Paragraph(escape(amount), styles["price_cell"]),
+        Paragraph(escape(format_label), styles["price_cell"]),
+    ], SERVICE_COLUMNS)
 
 
 def toc_paragraph(
@@ -1101,6 +1095,7 @@ def framed_toc_heading(
     heading_style = ParagraphStyle(
         f"{style.name}Framed",
         parent=style,
+        alignment=TA_CENTER,
         spaceBefore=0,
         spaceAfter=0,
     )
@@ -1145,11 +1140,18 @@ def regional_group(
     return group[0], group[1], True
 
 
-def category_flowables(
+@dataclass
+class CatalogueRow:
+    flowables: list[Flowable]
+    continuation_header: Flowable | None = None
+    starts_section: bool = False
+
+
+def category_rows(
     category: dict[str, Any],
     styles: dict[str, ParagraphStyle],
     include_index_entries: bool,
-) -> list[Any]:
+) -> list[CatalogueRow]:
     category_id = category.get("id")
     priority = category_id in PRIORITY_CATEGORY_IDS
     category_style = styles[
@@ -1161,7 +1163,7 @@ def category_flowables(
     section_style = styles["priority_section" if priority else "section"]
     section_zh_style = styles["priority_section_zh" if priority else "section_zh"]
     accent = BURGUNDY if priority else INK
-    result: list[Any] = [
+    headings: list[Flowable] = [
         toc_paragraph(
             escape(category["title"]),
             category_style,
@@ -1169,31 +1171,36 @@ def category_flowables(
         )
     ]
     if category.get("titleZh"):
-        result.append(Paragraph(escape(category["titleZh"]), category_zh_style))
-    result.append(Rule(CATALOGUE_WIDTH, accent, 0.8))
-    result.append(Spacer(1, 0.08 * cm))
+        headings.append(Paragraph(escape(category["titleZh"]), category_zh_style))
+    headings.append(Rule(CATALOGUE_WIDTH, accent, 0.8))
+    headings.append(Spacer(1, 0.08 * cm))
     price_layout = category.get("id")
+    column_header = None
     if price_layout == "c2":
-        result.append(wine_by_glass_header(styles, BURGUNDY))
+        column_header = wine_by_glass_header(styles, BURGUNDY)
     elif price_layout == "c4":
-        result.append(wine_by_glass_header(styles, INK))
+        column_header = wine_by_glass_header(styles, INK)
     elif price_layout == "c17":
-        result.append(half_bottle_header(styles))
+        column_header = half_bottle_header(styles)
     elif price_layout == "c18":
-        result.append(large_format_header(styles))
+        column_header = large_format_header(styles)
+    if column_header:
+        headings.append(column_header)
+    result: list[CatalogueRow] = []
     digestif_columns_active = False
     pending_headings: list[dict[str, Any]] = []
-    for section_index, section in enumerate(category["sections"]):
+    for section in category["sections"]:
         if not section["items"]:
             if section.get("headingOnly"):
                 pending_headings.append(section)
             continue
-        if (price_layout, section["name"]) in MANUAL_PAGE_BREAKS:
-            result.append(PageBreak())
-        if price_layout == "c2" and section_index:
-            result.append(Spacer(1, 0.22 * cm))
+        continuation_header = column_header if result else None
+        if result and (not section.get("hideHeading") or pending_headings):
+            headings.append(Spacer(1, 0.16 * cm))
         if price_layout == "c3" and section["name"] == "Digestives - Grappa":
-            result.extend([Spacer(1, 0.16 * cm), digestif_header(styles)])
+            column_header = digestif_header(styles)
+            headings.append(column_header)
+            continuation_header = None
             digestif_columns_active = True
         group = regional_group(price_layout, section)
         heading = (
@@ -1250,39 +1257,12 @@ def category_flowables(
             )
         row_builder = {
             "c2": wine_by_glass_row,
-            "c3": lambda item, row_styles: wine_row(item, row_styles, compact=True),
-            "c4": lambda item, row_styles: wine_by_glass_row(
-                item, row_styles, compact=True
-            ),
+            "c4": wine_by_glass_row,
             "c17": half_bottle_row,
             "c18": large_format_row,
         }.get(price_layout, wine_row)
-        if (
-            price_layout == "c20"
-            and section["name"] in COMPACT_FRENCH_TAIL_SECTIONS
-        ):
-            row_builder = lambda item, row_styles: wine_row(
-                item, row_styles, compact=True
-            )
         if digestif_columns_active:
-            row_builder = lambda item, row_styles: wine_by_glass_row(
-                item, row_styles, compact=True
-            )
-        items: list[Any] = []
-        for item in section["items"]:
-            row = row_builder(item, styles)
-            if (
-                price_layout == "c2"
-                and section["name"] == "White"
-                and "Weingut Robert Weil" in item["name"]
-            ):
-                continuation_heading = framed_toc_heading(
-                    heading, section_style, GOLD
-                )
-                items.append(KeepTogether([continuation_heading, row]))
-            else:
-                items.append(row)
-        first_items = []
+            row_builder = wine_by_glass_row
         for pending_heading in pending_headings:
             pending_text = escape(pending_heading["name"])
             if pending_heading.get("nameZh"):
@@ -1290,23 +1270,28 @@ def category_flowables(
                     f" <font name='{section_zh_style.fontName}'>"
                     f"{escape(pending_heading['nameZh'])}</font>"
                 )
-            first_items.append(
+            headings.append(
                 framed_toc_heading(pending_text, section_style, GOLD)
             )
-            first_items.append(Spacer(1, 0.12 * cm))
+            headings.append(Spacer(1, 0.12 * cm))
         pending_headings.clear()
         if regional_heading:
-            first_items.append(regional_heading)
+            headings.append(regional_heading)
         if regional_heading and section_heading:
-            first_items.append(Spacer(1, 0.12 * cm))
+            headings.append(Spacer(1, 0.12 * cm))
         if section_heading:
-            first_items.append(section_heading)
-        first_items.append(items[0])
-        if regional_heading or section_heading:
-            result.append(KeepTogether(first_items))
-        else:
-            result.append(items[0])
-        result.extend(items[1:])
+            headings.append(section_heading)
+        first, *rest = section["items"]
+        result.append(CatalogueRow(
+            [*headings, row_builder(first, styles)],
+            continuation_header,
+            starts_section=bool(headings),
+        ))
+        result.extend(
+            CatalogueRow([row_builder(item, styles)], column_header)
+            for item in rest
+        )
+        headings = []
     if pending_headings:
         names = ", ".join(section["name"] for section in pending_headings)
         raise WineDataError(
@@ -1316,66 +1301,217 @@ def category_flowables(
     return result
 
 
+def paginate_catalogue(rows: list[CatalogueRow], capacity: float) -> list[list[Flowable]]:
+    """Choose page breaks from the actual wrapped heights, including headings."""
+    def height(flowable: Flowable) -> float:
+        return (
+            flowable.wrap(CATALOGUE_WIDTH, capacity)[1]
+            + flowable.getSpaceBefore()
+            + flowable.getSpaceAfter()
+        )
+
+    heights = [sum(map(height, row.flowables)) for row in rows]
+    headers = [
+        height(row.continuation_header) if row.continuation_header else 0
+        for row in rows
+    ]
+    n = len(rows)
+    costs = [float("inf")] * n + [0.0]
+    breaks = [0] * n
+    # Prefer few pages, then even amounts of white space and clean section breaks.
+    # A one- or two-row page should only survive when there is no practical fit.
+    for start in range(n - 1, -1, -1):
+        used = headers[start]
+        for end in range(start + 1, n + 1):
+            used += heights[end - 1]
+            if used > capacity:
+                break
+            sparse = 2 if n > 2 and end - start < 3 else 0
+            split_section = 0.02 if end < n and not rows[end].starts_section else 0
+            cost = 1 + sparse + 0.3 * (1 - used / capacity) ** 2 + split_section + costs[end]
+            if cost < costs[start]:
+                costs[start], breaks[start] = cost, end
+    if rows and not breaks[0]:
+        raise WineDataError("a catalogue entry and its headings do not fit on an A4 page")
+
+    pages = []
+    start = 0
+    while start < n:
+        end = breaks[start]
+        header = rows[start].continuation_header
+        page = [header] if header else []
+        page.extend(flowable for row in rows[start:end] for flowable in row.flowables)
+        pages.append(page)
+        start = end
+    return pages
+
+
+def create_overview_index(styles: dict[str, ParagraphStyle]) -> list[Any]:
+    contents = TableOfContents(
+        notifyKind="OverviewEntry", dotsMinLevel=-1,
+        levelStyles=[ParagraphStyle(
+            "OverviewCategory", parent=styles["wine_bold"],
+            fontSize=14, leading=20, spaceBefore=0, spaceAfter=0,
+            leftIndent=0, rightIndent=26, firstLineIndent=0,
+        )],
+        tableStyle=TableStyle([
+            ("LEFTPADDING", (0, 0), (-1, -1), 0),
+            ("RIGHTPADDING", (0, 0), (-1, -1), 0),
+            ("TOPPADDING", (0, 0), (-1, -1), 8),
+            ("BOTTOMPADDING", (0, 0), (-1, -1), 8),
+            ("LINEBELOW", (0, 0), (-1, -1), 0.25, RULE),
+        ]),
+    )
+    return [
+        Spacer(1, 0.9 * cm),
+        Paragraph("Overview Index", styles["index_title"]),
+        Paragraph("總覽目錄", styles["index_title_zh"]),
+        Rule(A4_WIDTH - 3.4 * cm, GOLD, 0.8),
+        Spacer(1, 0.25 * cm),
+        contents,
+    ]
+
+
+class GroupedIndex(TableOfContents):
+    def wrap(self, availWidth: float, availHeight: float) -> tuple[float, float]:
+        size = super().wrap(availWidth, availHeight)
+        # ReportLab inserts a spacer row before entries with spaceBefore.
+        rows = 0
+        self.group_ends = []
+        style = TableStyle([])
+        for level, _, _, _ in self._lastEntries:
+            title_row = rows + bool(self.getLevelStyle(level).spaceBefore)
+            if level == 0:
+                if rows:
+                    self.group_ends.append(rows)
+                style.add("LINEABOVE", (0, title_row), (-1, title_row), 0.45, GOLD)
+            rows = title_row + 1
+        if rows:
+            self.group_ends.append(rows)
+        self._table.setStyle(style)
+        return size
+
+    def split(self, availWidth: float, availHeight: float) -> list[Flowable]:
+        row_offsets = list(accumulate(self._table._rowHeights, initial=0))
+        offsets = [0] + [row_offsets[end] for end in self.group_ends]
+        count = len(self.group_ends)
+        best = [(count + 1, float("inf"))] * count + [(0, 0.0)]
+        cuts = [0] * count
+        # Use the fewest pages that fit, then balance their remaining white space.
+        for start in range(count - 1, -1, -1):
+            for end in range(start + 1, count + 1):
+                unused = availHeight - (offsets[end] - offsets[start])
+                if unused < 0:
+                    break
+                candidate = (1 + best[end][0], unused ** 2 + best[end][1])
+                if candidate < best[start]:
+                    best[start], cuts[start] = candidate, end
+        if not cuts or not cuts[0]:
+            return super().split(availWidth, availHeight)
+
+        pages = []
+        table = self._table
+        start = 0
+        while cuts[start] < count:
+            end = cuts[start]
+            height = offsets[end] - offsets[start]
+            first, table = table.splitOn(self.canv, availWidth, height + 1e-6)
+            pages.extend([first, PageBreak()])
+            start = end
+        return [*pages, table]
+
+
 def create_index(styles: dict[str, ParagraphStyle]) -> list[Any]:
-    contents = TableOfContents()
+    contents = GroupedIndex(tableStyle=TableStyle([
+        ("LEFTPADDING", (0, 0), (-1, -1), 0),
+        ("RIGHTPADDING", (0, 0), (-1, -1), 0),
+        ("TOPPADDING", (0, 0), (-1, -1), 4),
+        ("BOTTOMPADDING", (0, 0), (-1, -1), 4),
+    ]))
     contents.levelStyles = [
         ParagraphStyle(
             "IndexCategory",
             parent=styles["wine_bold"],
-            fontSize=10.2,
-            leading=14.5,
+            fontSize=14,
+            leading=19,
+            spaceBefore=10,
             leftIndent=0,
+            rightIndent=30,
             firstLineIndent=0,
             textColor=INK,
         ),
         ParagraphStyle(
             "IndexSection",
             parent=styles["wine"],
-            fontSize=9,
-            leading=12,
-            leftIndent=0.45 * cm,
+            fontSize=12.5,
+            leading=17,
+            leftIndent=0.6 * cm,
+            rightIndent=30,
             firstLineIndent=0,
-            textColor=INK,
+            textColor=MUTED,
         ),
     ]
     contents.dotsMinLevel = -1
-    return [
-        Paragraph("Index", styles["index_title"]),
-        Paragraph("目錄", styles["index_title_zh"]),
-        Rule(CATALOGUE_WIDTH, INK, 0.8),
-        Spacer(1, 0.18 * cm),
-        contents,
-    ]
+    heading = Spacer(0, 0)
+    overview_entry(
+        heading, MASTER_INDEX_DESTINATION, MASTER_INDEX_TITLE, "目錄及葡萄酒全單", styles
+    )
+    return [heading, contents]
+
+
+def catalogue_groups(data: list[dict[str, Any]]) -> tuple[list[dict[str, Any]], list[dict[str, Any]]]:
+    front, master = [], []
+    group = front
+    for category in data:
+        if category.get("id") == "c10":
+            group = master
+        if category.get("id") != "c0" and any(s["items"] for s in category["sections"]):
+            group.append(category)
+    return front, master
 
 
 def add_catalogue_pages(
-    story: list[Any],
-    data: list[dict[str, Any]],
+    story: list[Any], front: list[dict[str, Any]], master: list[dict[str, Any]],
     styles: dict[str, ParagraphStyle],
 ) -> None:
-    catalogue = [category for category in data if category.get("id") != "c0"]
-    story.extend([NextPageTemplate("catalogue"), PageBreak()])
-    regional_catalogue_started = False
+    story.append(NextPageTemplate("front-catalogue"))
+    add_category_group(story, front, styles, is_master=False)
+    if master:
+        story.extend([NextPageTemplate("index"), PageBreak()])
+        story.extend(create_index(styles))
+        story.append(NextPageTemplate("master-catalogue"))
+        add_category_group(story, master, styles, is_master=True)
+
+
+def add_category_group(
+    story: list[Any], catalogue: list[dict[str, Any]],
+    styles: dict[str, ParagraphStyle], is_master: bool,
+) -> None:
     for index, category in enumerate(catalogue):
-        if category.get("id") == "c10":
-            story.extend([NextPageTemplate("index"), PageBreak()])
-            story.extend(create_index(styles))
-            story.extend([NextPageTemplate("catalogue"), PageBreak()])
-            regional_catalogue_started = True
-        elif index:
-            if category.get("id") == "c26":
-                story.append(Spacer(1, 1.0 * cm))
-            elif category.get("id") == "c4":
-                story.append(Spacer(1, 0.38 * cm))
-            else:
-                story.append(PageBreak())
-        flowables = category_flowables(
-            category,
-            styles,
-            include_index_entries=regional_catalogue_started,
-        )
-        story.append(KeepTogether(flowables[:6]))
-        story.extend(flowables[6:])
+        category_id = category.get("id")
+        # Keep the short Sparkling Wine list with Italian Sparkling when adjacent.
+        if category_id == "c26" and index and catalogue[index - 1].get("id") == "c8":
+            continue
+        rows = category_rows(category, styles, is_master)
+        if not is_master:
+            overview_entry(
+                rows[0].flowables[0], f"overview-category-{index}",
+                category["title"], category.get("titleZh"), styles,
+            )
+        if category_id == "c8" and index + 1 < len(catalogue):
+            next_category = catalogue[index + 1]
+            if next_category.get("id") == "c26":
+                sparkling = category_rows(next_category, styles, is_master)
+                if not is_master:
+                    overview_entry(
+                        sparkling[0].flowables[0], f"overview-category-{index + 1}",
+                        next_category["title"], next_category.get("titleZh"), styles,
+                    )
+                sparkling[0].flowables.insert(0, Spacer(1, 0.6 * cm))
+                rows.extend(sparkling)
+        for page in paginate_catalogue(rows, CATALOGUE_BODY_HEIGHT):
+            story.append(PageBreak())
+            story.extend(page)
 
 
 def draw_legal_footer(canvas: Any, document: BaseDocTemplate, include_page_number: bool) -> None:
@@ -1447,28 +1583,60 @@ def draw_page_header(
         )
 
 
-def feature_footer(canvas: Any, document: BaseDocTemplate) -> None:
+def welcome_header(canvas: Any, document: BaseDocTemplate) -> None:
+    catalogue_header(canvas, document, include_app_button=True)
+
+
+def overview_header(canvas: Any, document: BaseDocTemplate) -> None:
+    canvas.bookmarkPage(OVERVIEW_INDEX_DESTINATION)
+    catalogue_header(canvas, document)
+
+
+def inner_page_header(canvas: Any, document: BaseDocTemplate, destination: str) -> None:
+    catalogue_header(canvas, document)
+    canvas.saveState()
+    x, y = 1.7 * cm, 0.56 * cm
+    canvas.setStrokeColor(GOLD)
+    canvas.setLineWidth(0.8)
+    canvas.lines([
+        (x, y + 3, x + 7, y + 3),
+        (x, y + 3, x + 3, y + 6),
+        (x, y + 3, x + 3, y),
+    ])
+    canvas.setFillColor(MUTED)
+    label = canvas.beginText(x + 11, y)
+    label.setFont("WineBody", 8.5)
+    label.textOut("Index / ")
+    label.setFont("WineCJK", 8.5)
+    label.textOut("目錄")
+    canvas.drawText(label)
+    canvas.linkRect(
+        "", destination,
+        (x - 5, y - 7, label.getX() + 6, y + 12), thickness=0,
+    )
+    canvas.restoreState()
+
+
+def catalogue_header(canvas: Any, document: BaseDocTemplate, include_app_button: bool = False) -> None:
     canvas.saveState()
     canvas.setFillColor(PAPER)
     canvas.rect(0, 0, A4_WIDTH, A4_HEIGHT, fill=1, stroke=0)
     canvas.setStrokeColor(INK)
     canvas.setLineWidth(0.75)
     canvas.line(1.7 * cm, A4_HEIGHT - 1.45 * cm, A4_WIDTH - 1.7 * cm, A4_HEIGHT - 1.45 * cm)
-    draw_page_header(canvas, document, include_app_button=True)
+    draw_page_header(canvas, document, include_app_button=include_app_button)
     draw_legal_footer(canvas, document, include_page_number=True)
     canvas.restoreState()
 
 
-def catalogue_header(canvas: Any, document: BaseDocTemplate) -> None:
-    canvas.saveState()
-    canvas.setFillColor(PAPER)
-    canvas.rect(0, 0, A4_WIDTH, A4_HEIGHT, fill=1, stroke=0)
-    canvas.setStrokeColor(INK)
-    canvas.setLineWidth(0.75)
-    canvas.line(1.7 * cm, A4_HEIGHT - 1.45 * cm, A4_WIDTH - 1.7 * cm, A4_HEIGHT - 1.45 * cm)
-    draw_page_header(canvas, document)
-    draw_legal_footer(canvas, document, include_page_number=True)
-    canvas.restoreState()
+def index_header(
+    canvas: Any, document: BaseDocTemplate, styles: dict[str, ParagraphStyle]
+) -> None:
+    catalogue_header(canvas, document)
+    for text, key, y in (("Index", "index_title", 2.9), ("目錄", "index_title_zh", 3.55)):
+        title = Paragraph(text, styles[key])
+        title.wrap(A4_WIDTH, A4_HEIGHT)
+        title.drawOn(canvas, 0, A4_HEIGHT - y * cm)
 
 
 def build_pdf(
@@ -1487,16 +1655,31 @@ def build_pdf(
         leftPadding=0, rightPadding=0, id="feature"
     )
     catalogue_frame = Frame(
-        CATALOGUE_MARGIN, 1.35 * cm, CATALOGUE_WIDTH, A4_HEIGHT - 3.0 * cm,
-        leftPadding=0, rightPadding=0, id="catalogue"
+        CATALOGUE_MARGIN, 1.35 * cm, CATALOGUE_WIDTH, CATALOGUE_FRAME_HEIGHT,
+        leftPadding=0, rightPadding=0, topPadding=CATALOGUE_FRAME_PADDING,
+        bottomPadding=CATALOGUE_FRAME_PADDING, id="catalogue"
     )
+    overview_frame = Frame(
+        1.7 * cm, 1.35 * cm, A4_WIDTH - 3.4 * cm, CATALOGUE_FRAME_HEIGHT,
+        leftPadding=0, rightPadding=0, id="overview",
+    )
+    index_margin = 2.0 * cm
+    index_frame = Frame(
+        index_margin, 1.35 * cm, A4_WIDTH - 2 * index_margin, A4_HEIGHT - 5.4 * cm,
+        leftPadding=0, rightPadding=0, id="index",
+    )
+    front_header = partial(inner_page_header, destination=OVERVIEW_INDEX_DESTINATION)
+    master_header = partial(inner_page_header, destination=MASTER_INDEX_DESTINATION)
     document = WineListDocument(
         str(output_path),
         pagesize=A4,
         pageTemplates=[
-            PageTemplate(id="feature", frames=[feature_frame], onPage=feature_footer),
-            PageTemplate(id="catalogue", frames=[catalogue_frame], onPage=catalogue_header),
-            PageTemplate(id="index", frames=[catalogue_frame], onPage=catalogue_header),
+            PageTemplate(id="welcome", frames=[feature_frame], onPage=welcome_header),
+            PageTemplate(id="overview", frames=[overview_frame], onPage=overview_header),
+            PageTemplate(id="feature", frames=[feature_frame], onPage=front_header),
+            PageTemplate(id="front-catalogue", frames=[catalogue_frame], onPage=front_header),
+            PageTemplate(id="master-catalogue", frames=[catalogue_frame], onPage=master_header),
+            PageTemplate(id="index", frames=[index_frame], onPage=partial(index_header, styles=styles)),
         ],
         title="Tin Lung Heen Master Wine List",
         author="Tin Lung Heen",
@@ -1505,18 +1688,16 @@ def build_pdf(
     document.wine_count = wine_count
     document.updated_date = updated_date
     document.app_url = app_url
+    front, master = catalogue_groups(data)
     story: list[Any] = []
+    add_welcome_page(story, asset_root, styles)
+    story.extend([NextPageTemplate("overview"), PageBreak()])
+    story.extend(create_overview_index(styles))
     feature = first_feature(data)
     if feature:
+        story.extend([NextPageTemplate("feature"), PageBreak()])
         add_feature_page(story, feature, asset_root, styles)
-    else:
-        story.extend([
-            Spacer(1, 5 * cm),
-            Paragraph("Tin Lung Heen", styles["cover_title"]),
-            Paragraph("Master Wine List", styles["cover_title"]),
-            Paragraph("葡萄酒及飲料全單", styles["cover_chinese"]),
-        ])
-    add_catalogue_pages(story, data, styles)
+    add_catalogue_pages(story, front, master, styles)
     document.multiBuild(story)
 
 
@@ -1526,8 +1707,8 @@ def main() -> None:
         data = load_wine_data(args.data)
         fonts = register_fonts(args.cjk_font)
         wine_count = count_distinct_wines(data)
-        stamp_updated_date(args.data)
-        updated_date = updated_date_for_file(args.data)
+        generated_at = datetime.now(HONG_KONG_TIME)
+        updated_date = format_updated_date(generated_at)
         build_pdf(
             data,
             args.asset_root,
@@ -1537,6 +1718,7 @@ def main() -> None:
             updated_date,
             args.app_url,
         )
+        stamp_updated_date(args.data, generated_at)
     except WineDataError as error:
         print(f"PDF generation failed: {error}", file=sys.stderr)
         raise SystemExit(1) from error
