@@ -61,6 +61,7 @@ class CataloguePDFTests(unittest.TestCase):
             for category in data
         ))
 
+
     def test_pagination_moves_rows_to_avoid_a_sparse_tail(self):
         rows = [CatalogueRow([Spacer(1, 10)]) for _ in range(7)]
         pages = paginate_catalogue(rows, 60)

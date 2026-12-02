@@ -1,4 +1,4 @@
-function createGuestLayout({categories,title,text,escape,isStaff,canPublish,onChange}){
+function createGuestLayout({categories,title,text,escape,isStaff,canPublish,onChange,publish}){
   const key='wineListGuestLayout';
   const path='settings/guestLayout';
   const pattern=/^(?:-c[0-9]{1,3},)*c[0-9]{1,3}(?:,-?c[0-9]{1,3})*$/;
@@ -146,11 +146,9 @@ function createGuestLayout({categories,title,text,escape,isStaff,canPublish,onCh
       const expected=base;
       busy=true;result='';update();
       try{
-        const write=await ref.transaction(current=>(valid(current)?current:'default')===expected?value:undefined,undefined,false);
-        if(write.committed){
-          base=value;
-          result=text('Guest layout published.','已發佈顧客酒單結構。');
-        }else result=text('The layout was not saved because the live version changed. Load it and try again.','線上版本已變更，未能儲存。請載入最新版本後重試。');
+        await publish('guestLayout',expected,value);
+        base=value;
+        result=text('Guest layout published.','已發佈顧客酒單結構。');
       }catch(error){
         console.error('Guest layout publish failed:',error);
         result=text('Layout not published. Check your connection and Firebase permissions, then try again.','未能發佈。請檢查連線及 Firebase 權限後重試。');

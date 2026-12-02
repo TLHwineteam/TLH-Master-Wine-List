@@ -5,6 +5,28 @@ html.manager-mode{
   --terminal-font:"SFMono-Regular",Menlo,Consolas,"Liberation Mono","Courier New",monospace;
   color-scheme:dark;
 }
+.staff-dialog{
+  color-scheme:dark;background:#080d0a;color:#e0f6e5;border-color:#599e6d;
+  border-radius:9px;font-family:"SFMono-Regular",Menlo,Consolas,monospace;
+}
+.staff-dialog::backdrop{background:rgba(5,12,8,.75)}
+.staff-dialog .staff-dialog-title{font-family:inherit;font-size:19px;color:#83ff9f}
+.staff-fields label{display:block;margin-top:14px;font-size:13px}
+.staff-fields input{
+  display:block;width:100%;margin-top:5px;padding:10px 12px;border:1px solid #599e6d;
+  border-radius:4px;background:#101913;color:#e0f6e5;font:inherit;
+}
+.staff-fields input:focus-visible,.staff-dialog button:focus-visible{outline:2px solid #83ff9f;outline-offset:3px}
+.staff-dialog .staff-cancel{border-color:#599e6d;background:#101913;color:#e0f6e5}
+.staff-dialog .staff-unlock{border-color:#83ff9f;background:#83ff9f;color:#080d0a}
+.staff-dialog .staff-error{color:#ffb5ad}
+.staff-loading{margin-top:18px}
+.staff-loading-track{height:12px;border:1px solid #599e6d;padding:2px}
+.staff-loading-track span{
+  display:block;height:100%;width:0;background:repeating-linear-gradient(90deg,#83ff9f 0 7px,#284d32 7px 9px);
+}
+.staff-loading::after{content:attr(data-progress);display:block;text-align:right;color:#a9c5af;font-size:12px}
+.staff-loading p{margin:12px 0 0;color:#83ff9f;font-size:14px}
 .manager-mode body{font-family:var(--terminal-font);background:var(--paper)}
 .manager-mode .side{background:var(--dark);border-right:1px solid var(--line)}
 .manager-mode .sidebar-identity{border-color:var(--line);margin-bottom:15px}

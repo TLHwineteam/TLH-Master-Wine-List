@@ -12,10 +12,14 @@ use Firebase.
 The code does not grant itself permission to change your Firebase project.
 Complete these steps in the existing **tin-lung-heen-wine-stock** project:
 
-1. In Authentication, enable the Google sign-in provider. Add the deployed
-   site's hostname (`tlhwineteam.github.io`) to Authentication's authorised
-   domains. Local `file://` previews cannot complete Google sign-in; use the
-   deployed HTTPS site for the final sign-in check.
+1. In Authentication, enable **Email/Password** and add the deployed
+   hostname (`tlhwineteam.github.io`) to authorised domains. Create three
+   users: `benson@tin-lung-heen-wine-stock.firebaseapp.com`,
+   `marco@tin-lung-heen-wine-stock.firebaseapp.com`, and
+   `jin@tin-lung-heen-wine-stock.firebaseapp.com`. These are login identifiers,
+   not mailboxes. Set a different strong password per account in Firebase;
+   never put passwords or short PINs in GitHub or the database. Distribute
+   passwords privately; resets for these aliases are administered in Firebase.
 2. Back up the current database rules. Review and apply
    [`firebase-catalogue.rules.json`](firebase-catalogue.rules.json). The supplied
    rules allow public catalogue reads, restrict writes to the manager allowlist,
@@ -41,29 +45,31 @@ Complete these steps in the existing **tin-lung-heen-wine-stock** project:
    Existing open tabs need to reload this version before they can receive
    catalogue updates. This is an update bundle, not a full-site replacement;
    retain existing images, fonts, logos, and other assets.
-4. Sign in once using **Sign in to edit** in manager mode on the HTTPS site.
-   An account without permission cannot save. Find its UID in Authentication >
-   Users.
-5. In Realtime Database, use the console to create
-   `catalogueManagers/<that UID>` with the Boolean value `true`, not the string
-   `"true"`. Only administrators using the console should grant this role.
-6. On the HTTPS site, sign in with the allowed account. Check that the toolbar
+4. In Realtime Database, add each of those three UIDs from **Authentication →
+   Users** to `catalogueManagers/<UID>` with the Boolean value `true`, not the
+   string `"true"`. Self-registration alone never grants access. Remove
+   retired Google account UIDs from the allowlist after verifying the new
+   accounts, or keep them only if they are still separately authorised.
+5. On the HTTPS site, select the lock button and sign in with a manager name
+   (case-insensitive) and its Firebase password. Check that the top right shows
+   the signed-in name and the toolbar
    says **Live Firebase catalogue**. Open a second device in customer mode,
    add a test entry, hide it, restore it, then delete it. Confirm each update
    appears on the second connected device without a reload.
    Open **Change history** while signed in and verify all four actions,
-   identities and times. Anonymous customers must not be able to read history
-   or legacy avatar assignments.
+   identities and times. Publish a test theme and layout and confirm the same
+   history identifies who published each change. Anonymous customers must
+   not be able to read history or legacy avatar assignments.
 
-Entering the existing password-free manager *visual mode* is not authorisation
-to edit the catalogue. Google sign-in plus the server-side allowlist protects
-shared writes. Customers do not sign in.
+Manager Mode requires a Firebase sign-in and the server-side allowlist. Click
+the name at the top right to lock and sign out. Reloading the tab or reaching
+eight hours requires another sign-in. Customers do not sign in.
 
 ## Guest themes
 
 Open **Change theme** in Manager Mode and choose **Default**, **Christmas**,
 or **Chinese New Year**. **Preview guest view** opens a new tab in guest mode,
-without changing the current live theme. It works without a manager sign-in.
+without changing the current live theme. The preview tab is always in guest mode.
 Christmas snow drifts briefly inside the page header without an on-screen
 control. It is hidden when the device requests reduced motion.
 
@@ -71,9 +77,9 @@ In Manager Mode, select the **Master Wine List** heading to open the analysis
 of the live guest catalogue. Guests see a non-interactive heading.
 
 To switch the theme across guest devices, sign in with an authorised manager
-account and select **Publish to guests**. This requires the `settings/guestTheme`
-rule in the supplied Firebase rules file. Review and merge that rule into the
-live rules without replacing unrelated permissions. No database entry is
+account and select **Publish to guests**. Publishing requires the `settings`
+and `wineCatalogue/auditV1` updates in the supplied rules file. Merge those
+changes without replacing unrelated permissions. No database entry is
 required to start: an unset value uses **Default**. Connected guests receive
 changes without reloading; returning offline devices use their last known
 theme. Choose and publish **Default** to end a seasonal theme. There is no
@@ -94,7 +100,7 @@ the Manager Mode analysis of the guest list. Wines listed separately in another 
 remain visible there. All categories stay available for staff editing; no
 wine records, PDF, or `wines.js` export are changed by hiding a page.
 
-To enable publishing, merge the `settings/guestLayout` rule from
+To enable audited publishing, merge the `settings` and `wineCatalogue/auditV1` updates from
 [`firebase-catalogue.rules.json`](firebase-catalogue.rules.json) into the live
 Realtime Database **Rules** without replacing unrelated permissions. No data
 entry is needed. Connected guest devices receive published changes
@@ -123,12 +129,13 @@ before making further edits.
   added, hidden, restored and deleted listings. Each entry retains its
   item/vintage/bilingual names/prices, category and section snapshot, the
   authenticated Firebase UID, and the name/email in that account's signed
-  Firebase ID token at the time of the change. The local visual **MARCO**
-  badge is never used as catalogue audit identity. Changing a profile later
-  does not rewrite previous records.
+  Firebase ID token at the time of the change. Theme and layout publications
+  record the previous and new values in the same private history. The name
+  shown for the three manager accounts is derived from the verified login.
+  Existing history is not rewritten.
 
 If **Change history** shows `PERMISSION_DENIED`, Firebase refused the private
-read; it does not mean the history is empty or erased. Confirm the Google
+read; it does not mean the history is empty or erased. Confirm the manager
 account is authorised. If that account can open the dialog but still gets
 the error, ask the administrator to verify that the live database has the
 current `wineCatalogue/auditV1` read rule and that the signed-in UID is
@@ -172,7 +179,10 @@ in-memory displayed records; history is not persisted to localStorage.
 Each change and its audit are one atomic multi-location Firebase update at
 `wineCatalogue`: item records point to a fresh `auditId`, the audit points
 back to its target record/key and action, and `v1/lastAuditId`/`updatedAt`
-point to that update. Both timestamps use Firebase server timestamp values.
+point to that update. Shared theme and layout publications commit the setting,
+its audit pointer, and the private history record in one Firebase update. The
+rules reject the write if the prior value changed since the editor loaded it.
+Timestamps use Firebase server time.
 The rules reject missing/mismatched/reused audit IDs, actor UID/name/email
 forgery, changes to deleted markers, physical marker removal, and editing or
 deleting existing audit records. A rejected audit rejects the entire save;
@@ -191,9 +201,9 @@ There is no automatic history pruning or expiry.
 
 ## Manager presentation
 
-The launch app uses the terminal stylesheet only in manager mode. Its
-**STAFF** button locks the console; Google sign-in and the manager allowlist
-continue to govern catalogue editing and private history.
+The manager console uses the terminal palette, including the sign-in dialog
+and short welcome animation. The name button locks the console. Firebase
+Authentication and the allowlist govern catalogue editing and private history.
 
 The former cyberpunk UI, Ice Dragon, Cosmic Wheel, and Cyber Wolf are preserved
 in the separate `TLH-cyberpunk-manager-restore.zip`, kept outside the repository.

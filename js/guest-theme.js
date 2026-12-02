@@ -1,4 +1,4 @@
-function createGuestTheme({main,text,isStaff,canPublish}){
+function createGuestTheme({main,text,isStaff,canPublish,publish}){
   const themes={
     default:{name:['Default','預設'],detail:['The original gold and ivory wine list.','原有金色與象牙白酒單。']},
     christmas:{name:['Christmas','聖誕節'],detail:['Evergreen, champagne gold and softly falling snow.','常青松枝、香檳金與飄雪。'],
@@ -125,7 +125,7 @@ function createGuestTheme({main,text,isStaff,canPublish}){
       const choice=draft;
       busy=true;result=null;update();
       try{
-        await ref.set(choice);
+        await publish('guestTheme',published,choice);
         result=text('Theme published.','已發佈主題。');
       }catch(error){
         console.error('Guest theme publish failed:',error);

@@ -68,7 +68,7 @@ async function loadUpdatedDate(){
       timestamp=response.headers.get('Last-Modified');
     }
     const parsedDate=typeof timestamp==='string'&&timestamp.trim()?new Date(timestamp):null;
-    if(!parsedDate||Number.isNaN(parsedDate.getTime()))throw new Error('No valid wine-list update timestamp is available; run make pdf-update and publish data/wines.js');
+    if(!parsedDate||Number.isNaN(parsedDate.getTime()))throw new Error('No valid wine-list update timestamp is available; run make -f tools/Makefile pdf-update and publish data/wines.js');
     updatedAt=parsedDate;
     updateDateUnavailable=false;
   }catch(error){
@@ -192,14 +192,38 @@ function updateLanguageUI(){
       ? '<span class="active">繁</span><span>/</span><span>EN</span>'
       : '<span>繁</span><span>/</span><span class="active">EN</span>';langToggle.setAttribute('aria-label',lang==='zh'?'切換至英文':'Switch to Traditional Chinese');document.documentElement.lang=lang==='zh'?'zh-Hant-HK':'en-GB';brandName.textContent=ui().brand;guestWineListTitle.textContent=wineListTitle.textContent=catalogueText('Master Wine List','葡萄酒及飲料全單');q.placeholder=ui().search;q.setAttribute('aria-label',ui().search);updateReadingSize();updateNavigationToggle();updateFullscreenUI();}
 langToggle.onclick=()=>{lang=lang==='zh'?'en':'zh';localStorage.setItem('wineListLanguage',lang);updateLanguageUI();updateStaffUI();navR();render();};updateLanguageUI();
-const STAFF_SESSION_KEY='wineListStaffUnlockedUntil';
 const STAFF_SESSION_MS=8*60*60*1000;
-const STAFF_PASSWORD='Marco';
+const STAFF_NAMES=new Map([['benson','Benson'],['marco','Marco'],['jin','Jin']]);
+const STAFF_ACCOUNT_DOMAIN='tin-lung-heen-wine-stock.firebaseapp.com';
+let staffSession=null,staffSigningIn=false,staffAuthReady=false;
+function staffAccountName(email){
+  const [name,domain,...extra]=String(email||'').toLowerCase().split('@');
+  return domain===STAFF_ACCOUNT_DOMAIN&&!extra.length?STAFF_NAMES.get(name):undefined;
+}
 const guestTheme=createGuestTheme({main,text:(en,zh)=>lang==='zh'?zh:en,isStaff:()=>staffUnlocked(),
-  canPublish:()=>Boolean(catalogueConnected&&catalogueManager&&catalogueAuth?.currentUser)});
+  canPublish:()=>Boolean(catalogueConnected&&staffUnlocked()),publish:publishManagerSetting});
 const staffButton=document.createElement('button');staffButton.type='button';staffButton.className='staff-mode-btn';fullscreenButton.after(staffButton);
-const staffDialog=document.createElement('dialog');staffDialog.className='staff-dialog';staffDialog.innerHTML='<form class="staff-dialog-card"><h3 class="staff-dialog-title"></h3><p class="staff-dialog-copy"></p><input class="staff-password" type="password" autocomplete="current-password" spellcheck="false"><p class="staff-error" hidden></p><div class="staff-dialog-actions"><button type="button" class="staff-cancel"></button><button type="submit" class="staff-unlock"></button></div></form>';document.body.appendChild(staffDialog);
-function staffUnlocked(){return !guestTheme.preview&&Number(localStorage.getItem(STAFF_SESSION_KEY)||0)>Date.now();}
+const staffDialog=document.createElement('dialog');staffDialog.className='staff-dialog';
+staffDialog.setAttribute('aria-labelledby','staff-login-title');
+staffDialog.innerHTML=`<form class="staff-dialog-card">
+  <h3 id="staff-login-title" class="staff-dialog-title"></h3>
+  <div class="staff-fields">
+    <label><span class="staff-name-label"></span><input name="username" autocomplete="username" autocapitalize="none" spellcheck="false" maxlength="20" required></label>
+    <label><span class="staff-password-label"></span><input class="staff-password" name="password" type="password" autocomplete="current-password" required></label>
+    <div class="staff-dialog-actions"><button type="button" class="staff-cancel"></button><button type="submit" class="staff-unlock"></button></div>
+  </div>
+  <p class="staff-error" role="alert" hidden></p>
+  <div class="staff-loading" hidden><div class="staff-loading-track" aria-hidden="true"><span></span></div><p role="status"></p></div>
+</form>`;
+document.body.appendChild(staffDialog);
+const staffForm=staffDialog.querySelector('form'),staffFields=staffDialog.querySelector('.staff-fields');
+const staffNameInput=staffForm.elements.username,staffPasswordInput=staffForm.elements.password;
+const staffError=staffDialog.querySelector('.staff-error'),staffLoading=staffDialog.querySelector('.staff-loading');
+const staffStatus=staffLoading.querySelector('p'),staffFill=staffLoading.querySelector('span');
+function staffUnlocked(){
+  return Boolean(!guestTheme.preview&&catalogueManager&&staffSession&&staffSession.expires>Date.now()&&
+    staffSession.uid===catalogueAuth?.currentUser?.uid);
+}
 function updateStaffUI(){
   const unlocked=staffUnlocked();
   const changed=document.documentElement.classList.contains('manager-mode')!==unlocked;
@@ -208,7 +232,7 @@ function updateStaffUI(){
   guestWineListTitle.hidden=unlocked;
   if(unlocked)hideWelcomeCover();
   staffButton.classList.toggle('unlocked',unlocked);
-  staffButton.textContent=unlocked?(lang==='zh'?'職員':'STAFF'):'🔒';
+  staffButton.textContent=unlocked?staffSession.name:'🔒';
   staffButton.setAttribute('aria-label',unlocked?(lang==='zh'?'鎖定職員模式':'Lock staff mode'):
     (lang==='zh'?'解鎖職員模式':'Unlock staff mode'));
   staffButton.title=staffButton.getAttribute('aria-label');
@@ -219,12 +243,81 @@ function updateStaffUI(){
     if(changed)refreshGuestLayout();
   }
 }
-function lockStaffMode(){localStorage.removeItem(STAFF_SESSION_KEY);updateStaffUI();}
-function showStaffLogin(){const input=staffDialog.querySelector('.staff-password'),error=staffDialog.querySelector('.staff-error');staffDialog.querySelector('.staff-dialog-title').textContent=lang==='zh'?'職員登入':'Staff login';staffDialog.querySelector('.staff-dialog-copy').textContent=lang==='zh'?'輸入密碼以啟用職員模式八小時。':'Enter the password to enable staff mode for eight hours.';staffDialog.querySelector('.staff-cancel').textContent=lang==='zh'?'取消':'Cancel';staffDialog.querySelector('.staff-unlock').textContent=lang==='zh'?'解鎖':'Unlock';error.textContent=lang==='zh'?'密碼不正確。':'Incorrect password.';error.hidden=true;input.value='';staffDialog.showModal();setTimeout(()=>input.focus(),50);}
-staffDialog.querySelector('.staff-cancel').onclick=()=>staffDialog.close();staffDialog.querySelector('form').onsubmit=e=>{e.preventDefault();const input=staffDialog.querySelector('.staff-password'),error=staffDialog.querySelector('.staff-error');if(input.value===STAFF_PASSWORD){localStorage.setItem(STAFF_SESSION_KEY,String(Date.now()+STAFF_SESSION_MS));staffDialog.close();updateStaffUI();}else{error.hidden=false;input.select();}};
-staffButton.onclick=()=>{if(staffUnlocked()){lockStaffMode();}else{localStorage.setItem(STAFF_SESSION_KEY,String(Date.now()+STAFF_SESSION_MS));updateStaffUI();}};
-setInterval(updateStaffUI,60000);updateStaffUI();
-window.addEventListener('storage',event=>{if(event.key===STAFF_SESSION_KEY||event.key===null)updateStaffUI();});
+async function lockStaffMode(){
+  staffSession=null;
+  staffButton.disabled=true;
+  updateStaffUI();
+  try{if(catalogueAuth?.currentUser)await catalogueAuth.signOut();}
+  catch(error){console.error('Manager sign-out failed:',error);showStaffLogin();showStaffError(catalogueText('Sign-out failed. Close this tab to end the session.','未能登出。請關閉此分頁以結束登入。'));}
+  finally{staffButton.disabled=false;}
+}
+function showStaffError(message){staffError.textContent=message;staffError.hidden=false;}
+function showStaffLogin(){
+  staffForm.reset();
+  staffError.hidden=true;staffLoading.hidden=true;staffFields.hidden=false;
+  staffDialog.querySelector('.staff-dialog-title').textContent=catalogueText('Manager login','管理員登入');
+  staffDialog.querySelector('.staff-name-label').textContent=catalogueText('Login name','登入名稱');
+  staffDialog.querySelector('.staff-password-label').textContent=catalogueText('Password','密碼');
+  staffDialog.querySelector('.staff-cancel').textContent=catalogueText('Cancel','取消');
+  staffDialog.querySelector('.staff-unlock').textContent=catalogueText('Sign in','登入');
+  staffDialog.showModal();staffNameInput.focus();
+}
+async function animateStaffLogin(name){
+  staffFields.hidden=true;staffLoading.hidden=false;staffFill.style.width='0%';
+  staffLoading.dataset.progress='0%';
+  staffStatus.textContent='> AUTHENTICATED';
+  if(!matchMedia('(prefers-reduced-motion: reduce)').matches){
+    await new Promise(resolve=>{
+      const start=performance.now();
+      const tick=now=>{
+        const progress=Math.min(100,Math.floor((now-start)/12));
+        staffFill.style.width=`${progress}%`;
+        staffLoading.dataset.progress=`${progress}%`;
+        if(progress===100)resolve();else requestAnimationFrame(tick);
+      };
+      requestAnimationFrame(tick);
+    });
+  }
+  staffFill.style.width='100%';staffLoading.dataset.progress='100%';
+  staffStatus.textContent=`Welcome, ${name}`;
+  await new Promise(resolve=>setTimeout(resolve,450));
+}
+staffDialog.querySelector('.staff-cancel').onclick=()=>staffDialog.close();
+staffDialog.addEventListener('cancel',event=>{if(staffSigningIn)event.preventDefault();});
+staffDialog.addEventListener('close',()=>{staffPasswordInput.value='';});
+staffForm.onsubmit=async event=>{
+  event.preventDefault();
+  if(staffSigningIn)return;
+  const username=staffNameInput.value.trim().toLowerCase(),name=STAFF_NAMES.get(username);
+  const auth=catalogueAuth;
+  if(!auth||!staffAuthReady||!catalogueConnected){showStaffError(catalogueText('Manager sign-in is unavailable. Check your connection and try again.','暫時無法登入。請檢查連線後再試。'));return;}
+  const invalid=catalogueText('Incorrect login details or this account is not authorised.','登入資料不正確，或帳戶未獲授權。');
+  if(!name){showStaffError(invalid);return;}
+  staffSigningIn=true;staffError.hidden=true;
+  const controls=[...staffForm.elements];
+  controls.forEach(control=>{control.disabled=true;});
+  try{
+    const {user}=await auth.signInWithEmailAndPassword(`${username}@${STAFF_ACCOUNT_DOMAIN}`,staffPasswordInput.value);
+    staffPasswordInput.value='';
+    const allowed=await stockDatabase.ref('catalogueManagers/'+user.uid).once('value');
+    if(allowed.val()!==true||staffAccountName(user.email)!==name||auth.currentUser?.uid!==user.uid){
+      await auth.signOut();showStaffError(invalid);return;
+    }
+    await animateStaffLogin(name);
+    if(auth.currentUser?.uid!==user.uid||!catalogueManager)throw new Error('Manager access changed during login.');
+    staffSession={uid:user.uid,name,expires:Date.now()+STAFF_SESSION_MS};
+    staffDialog.close();updateStaffUI();
+  }catch(error){
+    if(auth.currentUser){
+      try{await auth.signOut();}catch(signOutError){console.error('Manager cleanup failed:',signOutError.code);}
+    }
+    console.error('Manager login failed:',error.code||error.name);
+    staffFields.hidden=false;staffLoading.hidden=true;
+    showStaffError(error.code==='auth/network-request-failed'?catalogueText('Connection lost. Reconnect and try again.','連線中斷。請重新連線後再試。'):invalid);
+  }finally{staffPasswordInput.value='';controls.forEach(control=>{control.disabled=false;});staffSigningIn=false;}
+};
+staffButton.onclick=()=>{if(staffUnlocked())void lockStaffMode();else showStaffLogin();};
+setInterval(()=>{if(staffSession&&staffSession.expires<=Date.now())void lockStaffMode();else updateStaffUI();},60000);updateStaffUI();
 window.addEventListener('focus',updateStaffUI);
 window.addEventListener('pageshow',updateStaffUI);
 document.addEventListener('visibilitychange',updateStaffUI);
@@ -287,10 +380,23 @@ function startRemoteLockSync(){const settingsRef=stockDatabase.ref('settings/rem
 setInterval(()=>{if(remoteLockEnabled)applyRemoteLock();},60000);
 async function authenticatedManagerActor(){
   const user=catalogueAuth?.currentUser;
-  if(!user)throw new Error('Sign in before saving a manager change.');
+  if(!user||!staffUnlocked())throw new Error('Sign in before saving a manager change.');
   const {claims}=await user.getIdTokenResult();
-  if(catalogueAuth.currentUser?.uid!==user.uid)throw new Error('The signed-in account changed. Please retry.');
+  if(!staffUnlocked()||catalogueAuth.currentUser?.uid!==user.uid||staffAccountName(claims.email)!==staffSession.name){
+    throw new Error('The signed-in manager changed. Please sign in again.');
+  }
   return {uid:user.uid,displayName:claims.name||'',email:claims.email||''};
+}
+async function publishManagerSetting(key,previous,value){
+  if(!catalogueConnected||!['guestTheme','guestLayout'].includes(key))throw new Error('Manager setting is unavailable.');
+  const actor=await authenticatedManagerActor();
+  const id=stockDatabase.ref('wineCatalogue/auditV1').push().key;
+  if(!id)throw new Error('Could not allocate a change history record.');
+  await stockDatabase.ref().update({
+    [`settings/${key}`]:value,
+    [`settings/managerAuditIds/${key}`]:id,
+    [`wineCatalogue/auditV1/${id}`]:{action:key,key,targetType:'settings',targetId:key,previous,value,actor,at:{'.sv':'timestamp'}}
+  });
 }
 function catalogueCanWrite(){return Boolean(catalogue&&catalogue.ready&&catalogueConnected&&catalogueManager&&staffUnlocked()&&!catalogueBusy);}
 function startSettingsAndCatalogueSync(){
@@ -313,22 +419,29 @@ function startSettingsAndCatalogueSync(){
     });
     if(!firebase.auth)throw new Error('Firebase Authentication SDK unavailable.');
     catalogueAuth=firebase.auth();
+    catalogueAuth.setPersistence(firebase.auth.Auth.Persistence.NONE)
+      .then(()=>catalogueAuth.signOut())
+      .then(()=>{staffAuthReady=true;})
+      .catch(error=>{console.error('Manager authentication setup failed:',error.code||error.name);});
     let managerRef=null,authGeneration=0;
     catalogueAuth.onAuthStateChanged(user=>{
       const generation=++authGeneration;
       if(managerRef)managerRef.off();
-      managerRef=null;catalogueManager=false;updateCatalogueUI();
+      if(staffSession?.uid!==user?.uid)staffSession=null;
+      managerRef=null;catalogueManager=false;updateStaffUI();
       if(!user)return;
       managerRef=stockDatabase.ref('catalogueManagers/'+user.uid);
       managerRef.on('value',snapshot=>{
         if(generation!==authGeneration)return;
         catalogueManager=snapshot.val()===true;
+        if(!catalogueManager)staffSession=null;
         catalogueError=catalogueManager?'':'This account is not an authorised catalogue manager. Ask the Firebase administrator to grant access.';
-        updateCatalogueUI();
+        updateStaffUI();
       },error=>{
-        catalogueManager=false;catalogueError=error.message;console.error('Catalogue manager permission unavailable:',error);updateCatalogueUI();
+        if(generation!==authGeneration)return;
+        catalogueManager=false;staffSession=null;catalogueError=error.message;console.error('Catalogue manager permission unavailable:',error);updateStaffUI();
       });
-    },error=>{catalogueManager=false;catalogueError=error.message;console.error('Catalogue sign-in unavailable:',error);updateCatalogueUI();});
+    },error=>{catalogueManager=false;catalogueError=error.message;console.error('Catalogue sign-in unavailable:',error);updateStaffUI();});
   }catch(error){catalogueError=String(error.message||error);console.error('Firebase catalogue startup failed:',error);updateCatalogueUI();}
 }
 function markerText(x){return (x.v?x.v+' · ':'')+x.name;}
@@ -542,7 +655,7 @@ function originalNavigation(){
 }
 const guestLayout=createGuestLayout({
   categories:originalNavigation,title:categoryTitle,text:catalogueText,escape:esc,
-  isStaff:staffUnlocked,canPublish:()=>Boolean(catalogueConnected&&catalogueManager&&catalogueAuth?.currentUser),
+  isStaff:staffUnlocked,canPublish:()=>Boolean(catalogueConnected&&staffUnlocked()),publish:publishManagerSetting,
   onChange:refreshGuestLayout
 });
 function pageCategories(){return !staffUnlocked()&&guestLayout.custom()?guestLayout.guestCategories():C;}
@@ -968,9 +1081,6 @@ function updateCatalogueUI(){
   historyButton.disabled=!catalogueCanReadHistory();
   catalogueToolbar.querySelector('[data-action="add"]').disabled=!catalogueCanWrite()||catalogue.pending;
   catalogueToolbar.querySelector('[data-action="export"]').disabled=!catalogue?.ready||!catalogueConnected||catalogue.pending;
-  const authButton=catalogueToolbar.querySelector('[data-action="auth"]');
-  authButton.textContent=catalogueAuth?.currentUser?catalogueText('Sign out','登出'):catalogueText('Sign in to edit','登入以編輯');
-  authButton.disabled=!catalogueAuth||catalogueBusy||Boolean(catalogue?.pending);
   const saving=catalogueBusy||catalogue?.pending;
   if(catalogueDialog.open)catalogueDialog.querySelectorAll('button,input,select').forEach(control=>{
     control.disabled=saving||((control.dataset.action==='visibility'||control.dataset.action==='confirm-delete')&&!catalogueCanWrite());
@@ -980,7 +1090,7 @@ function updateCatalogueUI(){
     :!catalogueConnected?catalogueText('Offline: showing the last available catalogue. Editing and export are disabled.','離線：顯示最近可用的酒單，暫停編輯及匯出。')
     :!catalogue?.ready?catalogueText('Loading the shared catalogue…','正在讀取共用酒單……')
     :catalogueManager?catalogueText('Live Firebase catalogue: saved changes automatically reach connected devices.','Firebase 即時酒單：儲存後會自動更新其他已連線裝置。')
-    :catalogueText('Live catalogue. Sign in with an authorised Google account to edit.','即時酒單。請使用已獲授權的 Google 帳戶登入以編輯。');
+    :catalogueText('Live catalogue. Sign in with an authorised manager account to edit.','即時酒單。請使用已獲授權的管理員帳戶登入以編輯。');
   status.textContent=catalogueError
     ?catalogueText('Catalogue unavailable: ','酒單管理暫不可用：')+catalogueError
     :scope+' '+catalogueText('Export wines.js and regenerate the PDF when a new PDF is needed.','需要新 PDF 時，請匯出 wines.js 並重新生成。');
@@ -1016,17 +1126,22 @@ function closeCatalogueHistory(){
 function renderCatalogueHistory(){
   if(!catalogueHistoryDialog?.open)return;
   const labels={add:catalogueText('Added','新增'),hide:catalogueText('Hidden','隱藏'),
-    restore:catalogueText('Restored','恢復'),delete:catalogueText('Deleted','刪除')};
+    restore:catalogueText('Restored','恢復'),delete:catalogueText('Deleted','刪除'),
+    guestTheme:catalogueText('Guest theme published','已發佈顧客主題'),
+    guestLayout:catalogueText('Guest layout published','已發佈顧客酒單結構')};
   const entries=catalogueHistoryEntries.map(entry=>{
     const category=entry.category||{},section=entry.section||{},item=entry.item||{},actor=entry.actor||{};
     const at=typeof entry.at==='number'?new Date(entry.at):null;
     const date=at&&!Number.isNaN(at.getTime())?at.toLocaleString(lang==='zh'?'zh-HK':'en-HK',
       {timeZoneName:'short'}):catalogueText('Time unavailable','時間暫不可用');
-    const identity=[actor.displayName,actor.email].filter(Boolean).join(' · ');
+    const identity=[staffAccountName(actor.email)||actor.displayName,actor.email].filter(Boolean).join(' · ');
+    const detail=entry.targetType==='settings'
+      ? `<p>${esc(entry.previous)} → ${esc(entry.value)}</p>`
+      : `<p class="catalogue-item-name">${esc(item.v||'')} ${esc(pick(item,'name')||'')}</p>
+        <p>${esc(pick(category,'title')||category.id||'')} · ${esc(pick(section,'name')||'')}</p>
+        <p>${esc(pick(item,'price')||'')}</p>`;
     return `<li class="catalogue-history-entry"><strong>${esc(labels[entry.action]||entry.action||'')}</strong>
-      <p class="catalogue-item-name">${esc(item.v||'')} ${esc(pick(item,'name')||'')}</p>
-      <p>${esc(pick(category,'title')||category.id||'')} · ${esc(pick(section,'name')||'')}</p>
-      <p>${esc(pick(item,'price')||'')}</p>
+      ${detail}
       <p class="catalogue-history-actor">${esc(identity)} <span class="catalogue-history-uid">UID: ${esc(actor.uid||'')}</span></p>
       <time ${at&&!Number.isNaN(at.getTime())?`datetime="${esc(at.toISOString())}"`:''}>${esc(date)}</time></li>`;
   }).join('');
@@ -1059,8 +1174,8 @@ function showCatalogueHistory(){
       catalogue.stopHistory();catalogueHistoryEntries=[];catalogueHistoryLoading=false;
       const detail=String(error.message||error);
       catalogueHistoryError=/permission[_\s-]+denied/i.test(`${error.code??''} ${detail}`)
-        ?catalogueText('Firebase refused access to the private history. Check that you are signed in with the authorised Google account. If you already are, ask the Firebase administrator to check the history read rules.',
-          'Firebase 拒絕讀取私人紀錄。請確認你已使用獲授權的 Google 帳戶登入；如已登入，請聯絡 Firebase 管理員檢查紀錄讀取規則。')+` (${detail})`
+        ?catalogueText('Firebase refused access to the private history. Ask the Firebase administrator to check your account and the history read rules.',
+          'Firebase 拒絕讀取私人紀錄。請聯絡 Firebase 管理員檢查你的帳戶及紀錄讀取規則。')+` (${detail})`
         :detail;
       renderCatalogueHistory();
     }
@@ -1120,7 +1235,7 @@ function setupCatalogueUI(){
   catalogueToolbar=document.createElement('section');
   catalogueToolbar.className='catalogue-toolbar';
   catalogueToolbar.hidden=true;
-  catalogueToolbar.innerHTML='<div class="catalogue-toolbar-actions"><button type="button" data-action="auth"></button><button type="button" data-action="add"></button><button type="button" data-action="export"></button><button type="button" data-action="history"></button><button type="button" data-action="theme" aria-haspopup="dialog"></button><button type="button" data-action="layout" aria-haspopup="dialog"></button></div><p class="catalogue-scope" role="status"></p>';
+  catalogueToolbar.innerHTML='<div class="catalogue-toolbar-actions"><button type="button" data-action="add"></button><button type="button" data-action="export"></button><button type="button" data-action="history"></button><button type="button" data-action="theme" aria-haspopup="dialog"></button><button type="button" data-action="layout" aria-haspopup="dialog"></button></div><p class="catalogue-scope" role="status"></p>';
   main.before(catalogueToolbar);
   catalogueToolbar.querySelector('[data-action="theme"]').onclick=guestTheme.open;
   catalogueToolbar.querySelector('[data-action="layout"]').onclick=guestLayout.open;
@@ -1139,13 +1254,6 @@ function setupCatalogueUI(){
     else if(action==='retry')showCatalogueHistory();
   });
   catalogueToolbar.querySelector('[data-action="history"]').onclick=showCatalogueHistory;
-  catalogueToolbar.querySelector('[data-action="auth"]').onclick=async()=>{
-    if(!staffUnlocked()||!catalogueAuth)return;
-    try{
-      if(catalogueAuth.currentUser)await catalogueAuth.signOut();
-      else await catalogueAuth.signInWithPopup(new firebase.auth.GoogleAuthProvider());
-    }catch(error){catalogueError=String(error.message||error);console.error('Catalogue sign-in failed:',error);updateCatalogueUI();}
-  };
   catalogueToolbar.querySelector('[data-action="add"]').onclick=()=>showCatalogueDialog();
   catalogueToolbar.querySelector('[data-action="export"]').onclick=()=>{
     if(!staffUnlocked()||!catalogue?.ready||!catalogueConnected||catalogue.pending){updateStaffUI();return;}
@@ -1155,8 +1263,8 @@ function setupCatalogueUI(){
       const link=document.createElement('a');link.href=url;link.download='wines.js';
       document.body.appendChild(link);link.click();link.remove();
       catalogueToolbar.querySelector('.catalogue-scope').textContent=catalogueText(
-        'Export requested. Save wines.js as data/wines.js, run make pdf-update, and publish the new PDF. Connected apps already receive your saved catalogue changes. This page cannot confirm the download was saved.',
-        '已啟動匯出。請將 wines.js 儲存為 data/wines.js，再執行 make pdf-update 並發佈新的 PDF。已連線的網頁會自動收到已儲存的修改。本頁無法確認下載是否已儲存。');
+        'Export requested. Save wines.js as data/wines.js, run make -f tools/Makefile pdf-update, and publish the new PDF. Connected apps already receive your saved catalogue changes. This page cannot confirm the download was saved.',
+        '已啟動匯出。請將 wines.js 儲存為 data/wines.js，再執行 make -f tools/Makefile pdf-update 並發佈新的 PDF。已連線的網頁會自動收到已儲存的修改。本頁無法確認下載是否已儲存。');
     }catch(error){
       console.error('Catalogue export failed:',error);
       catalogueToolbar.querySelector('.catalogue-scope').textContent=catalogueText('Export failed: ','匯出失敗：')+error.message;

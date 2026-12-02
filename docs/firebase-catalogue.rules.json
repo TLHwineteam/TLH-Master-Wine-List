@@ -96,15 +96,15 @@
             ".indexOn": ["at"],
             "$auditId": {
               ".write": "auth != null && root.child('catalogueManagers').child(auth.uid).val() === true && !data.exists() && newData.exists()",
-              ".validate": "newData.hasChildren(['action', 'key', 'targetType', 'targetId', 'actor', 'at', 'category', 'section', 'item']) && newData.parent().parent().child('v1').child(newData.child('targetType').val()).child(newData.child('targetId').val()).child('auditId').val() === $auditId && newData.parent().parent().child('v1/updatedAt').val() === now",
+              ".validate": "newData.hasChildren(['action', 'key', 'targetType', 'targetId', 'actor', 'at']) && (newData.child('targetType').val() === 'settings' ? (newData.hasChildren(['previous', 'value']) && !newData.child('category').exists() && !newData.child('section').exists() && !newData.child('item').exists() && newData.child('key').val() === newData.child('action').val() && newData.child('targetId').val() === newData.child('action').val() && newData.parent().parent().parent().child('settings/managerAuditIds').child(newData.child('key').val()).val() === $auditId && root.child('settings/managerAuditIds').child(newData.child('key').val()).val() !== $auditId) : (newData.hasChildren(['category', 'section', 'item']) && !newData.child('previous').exists() && !newData.child('value').exists() && newData.parent().parent().child('v1').child(newData.child('targetType').val()).child(newData.child('targetId').val()).child('auditId').val() === $auditId && newData.parent().parent().child('v1/updatedAt').val() === now))",
               "action": {
-                ".validate": "newData.val() === 'add' || newData.val() === 'hide' || newData.val() === 'restore' || newData.val() === 'delete'"
+                ".validate": "newData.parent().child('targetType').val() === 'settings' ? (newData.val() === 'guestTheme' || newData.val() === 'guestLayout') : (newData.val() === 'add' || newData.val() === 'hide' || newData.val() === 'restore' || newData.val() === 'delete')"
               },
               "key": {
                 ".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 2048"
               },
               "targetType": {
-                ".validate": "newData.val() === 'additions' || newData.val() === 'changes'"
+                ".validate": "newData.val() === 'additions' || newData.val() === 'changes' || newData.val() === 'settings'"
               },
               "targetId": {
                 ".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 100"
@@ -112,6 +112,8 @@
               "at": {
                 ".validate": "newData.isNumber() && newData.val() === now"
               },
+              "previous": {".validate": "newData.isString() && newData.val().length <= 512"},
+              "value": {".validate": "newData.isString() && newData.val().length <= 512"},
               "actor": {
                 ".validate": "newData.hasChildren(['uid', 'displayName', 'email'])",
                 "uid": {".validate": "newData.val() === auth.uid"},
@@ -163,15 +165,21 @@
       }
     },
     "settings": {
+      "managerAuditIds": {
+        "$setting": {
+          ".write": "auth != null && root.child('catalogueManagers').child(auth.uid).val() === true && newData.exists()",
+          ".validate": "($setting === 'guestTheme' || $setting === 'guestLayout') && newData.isString() && newData.val() !== data.val() && !root.child('wineCatalogue/auditV1').child(newData.val()).exists() && newData.parent().parent().parent().child('wineCatalogue/auditV1').child(newData.val()).child('targetType').val() === 'settings' && newData.parent().parent().parent().child('wineCatalogue/auditV1').child(newData.val()).child('key').val() === $setting && newData.parent().parent().parent().child('wineCatalogue/auditV1').child(newData.val()).child('previous').val() === (root.child('settings').child($setting).exists() ? root.child('settings').child($setting).val() : 'default') && newData.parent().parent().parent().child('wineCatalogue/auditV1').child(newData.val()).child('value').val() === newData.parent().parent().child($setting).val() && newData.parent().parent().child($setting).val() !== (root.child('settings').child($setting).exists() ? root.child('settings').child($setting).val() : 'default')"
+        }
+      },
       "guestLayout": {
         ".read": true,
         ".write": "auth != null && root.child('catalogueManagers').child(auth.uid).val() === true && newData.exists()",
-        ".validate": "newData.isString() && (newData.val() === 'default' || (newData.val().length <= 512 && newData.val().matches(/^(-c[0-9]{1,3},)*c[0-9]{1,3}(,-?c[0-9]{1,3})*$/)))"
+        ".validate": "newData.isString() && (newData.val() === 'default' || (newData.val().length <= 512 && newData.val().matches(/^(-c[0-9]{1,3},)*c[0-9]{1,3}(,-?c[0-9]{1,3})*$/))) && newData.parent().child('managerAuditIds/guestLayout').exists() && newData.parent().child('managerAuditIds/guestLayout').val() !== root.child('settings/managerAuditIds/guestLayout').val()"
       },
       "guestTheme": {
         ".read": true,
         ".write": "auth != null && root.child('catalogueManagers').child(auth.uid).val() === true && newData.exists()",
-        ".validate": "newData.isString() && (newData.val() === 'default' || newData.val() === 'christmas' || newData.val() === 'lunar-new-year')"
+        ".validate": "newData.isString() && (newData.val() === 'default' || newData.val() === 'christmas' || newData.val() === 'lunar-new-year') && newData.parent().child('managerAuditIds/guestTheme').exists() && newData.parent().child('managerAuditIds/guestTheme').val() !== root.child('settings/managerAuditIds/guestTheme').val()"
       },
       "remoteLock": {
         ".read": true,
