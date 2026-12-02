@@ -13,7 +13,7 @@ function createGuestTheme({main,text,isStaff,canPublish}){
   const root=document.documentElement;
   const dialog=document.querySelector('#guest-theme-dialog');
   const sidebarGreeting=document.querySelector('#sidebar-season');
-  let published='default',draft='default',ref=null,readable=false,readError=false,busy=false,result=null,snowPaused=false;
+  let published='default',draft='default',ref=null,readable=false,readError=false,busy=false,result=null;
   try{
     const cached=localStorage.getItem(cacheKey);
     if(valid(cached))published=cached;
@@ -45,19 +45,10 @@ function createGuestTheme({main,text,isStaff,canPublish}){
       flakes.setAttribute('aria-hidden','true');
       for(let i=0;i<24;i++){
         const flake=document.createElement('i');
-        flake.style.cssText=`--x:${(i*41+5)%100}%;--fall:${8+i%7*1.25}s;--phase:${-(i*17%29)/2}s;--size:${2+i*3%5}px;--drift:${(i*13%9-4)*9}px`;
+        flake.style.cssText=`--x:${(i*41+5)%100}%;--fall:${4+i%7*.12}s;--phase:${-(i*17%23)/10}s;--size:${2+i*3%5}px;--drift:${(i*13%9-4)*9}px`;
         flakes.append(flake);
       }
-      const toggle=document.createElement('button');
-      toggle.type='button';
-      toggle.className='guest-snow-toggle';
-      const update=()=>{
-        flakes.hidden=snowPaused;
-        toggle.textContent=snowPaused?text('Resume snow','恢復飄雪'):text('Stop snow','停止飄雪');
-      };
-      toggle.onclick=()=>{snowPaused=!snowPaused;update();};
-      update();
-      season.append(flakes,toggle);
+      season.append(flakes);
     }
     hero.prepend(season);
   }

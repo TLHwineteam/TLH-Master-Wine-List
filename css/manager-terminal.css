@@ -124,6 +124,21 @@ html[lang="zh-Hant-HK"].manager-mode .sidebar-identity::after{content:"> 職員�
 .manager-mode :is(.page-thumb-page,.page-thumb.active .page-thumb-page){background:var(--card);color:var(--ink);border-color:var(--line)}
 .manager-mode :is(.page-thumb-title,.page-thumb-number){color:inherit;font-family:inherit}
 .manager-mode .page-thumb.active .page-thumb-page{border-color:var(--gold);color:var(--gold);box-shadow:0 0 0 1px var(--gold)}
+.manager-mode #guest-layout-dialog{width:min(660px,calc(100% - 24px))}
+#guest-layout-dialog fieldset{margin:0;padding:0;border:0;min-width:0}
+#guest-layout-dialog legend{color:var(--gold);font-size:13px;font-weight:700}
+.guest-layout-list{padding-inline:2.1em 4px;margin-block:10px 14px;max-height:40dvh;overflow:auto;overscroll-behavior:contain}
+.guest-layout-list li{padding:7px 0;border-bottom:1px dashed var(--line)}
+.guest-layout-list li::marker{color:var(--muted);font-size:.8em}
+.guest-layout-name{overflow-wrap:anywhere}
+.guest-layout-name small{display:block;color:var(--muted);margin-top:3px}
+.guest-layout-controls{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+.guest-layout-controls button{min-width:44px}
+.guest-layout-status:empty{display:none}
+@media(min-width:620px){
+  .guest-layout-list li{position:relative;padding-inline-end:195px;min-height:60px;align-content:center}
+  .guest-layout-controls{position:absolute;inset-inline-end:0;top:7px;margin:0}
+}
 @media(max-width:600px){
   .manager-mode .status{padding-block:3px}
   .manager-mode .status .lang-toggle{min-width:54px}

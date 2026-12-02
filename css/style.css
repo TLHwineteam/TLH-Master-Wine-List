@@ -816,12 +816,20 @@ html:not(.manager-mode) .status .font-controls .font-btn{
   border:1px solid #b68735;border-radius:7px;
 }
 
-.sidebar-identity{padding:8px 0 19px;border-bottom:1px solid #e6c47755;margin:0 0 22px}
+.sidebar-identity{padding:8px 0 19px;border-bottom:1px solid #e6c47755;margin:0 0 22px;text-align:center}
 html[lang="en-GB"] .sidebar-identity .brand{font-size:clamp(24px,3.55vw,30px);letter-spacing:.065em}
 html .side .sidebar-identity h1{margin:7px 0 0;font-size:clamp(25px,3.25vw,30px);line-height:1.15}
-#wine-list-title{min-height:44px;padding:0;border:0;
-  background:none;color:#f2d18a;text-align:left;font:inherit}
+.wine-list-title{display:inline-grid;place-items:center;min-height:44px;padding:0;border:0;
+  background:none;color:#f2d18a;text-align:center;font:inherit}
+.wine-list-title[hidden]{display:none}
 #wine-list-title:focus-visible{outline:2px solid #f2d18a;outline-offset:4px;border-radius:4px}
+.main :is(.hero,.section > h3),.page-subcategory-header h2{text-align:center}
+.main .hero h2{overflow-wrap:anywhere}
+.main .wotm-ribbon{display:table;margin-inline:auto;text-align:center}
+.nav .navcat{grid-template-columns:18px minmax(0,1fr) 18px;align-items:center;padding-inline:8px;text-align:center}
+.navcat > span:first-child{grid-column:2}
+.navcat .chev{grid-column:3}
+.nav .navsub{text-align:center}
 .sidebar-identity + .nav{margin-top:0}
 html:not(.manager-mode) .navgroup + .navgroup{margin-top:8px}
 html:not(.manager-mode) .nav .navcat{min-height:44px;border:1px solid #6d594688;background:#29241f}

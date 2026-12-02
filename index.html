@@ -18,9 +18,9 @@
     updateHomeScreenDisplay();
   </script>
   <title>Tin Lung Heen Master Wine List</title>
-  <link rel="stylesheet" href="css/style.css?v=terminal-1" />
-  <link rel="stylesheet" href="css/manager-terminal.css?v=3" />
-  <link rel="stylesheet" href="css/guest-themes.css?v=1" />
+  <link rel="stylesheet" href="css/style.css?v=centered-headings-1" />
+  <link rel="stylesheet" href="css/manager-terminal.css?v=4" />
+  <link rel="stylesheet" href="css/guest-themes.css?v=2" />
 
   <style id="remote-lock-styles">
     body.remote-lock-active{overflow:hidden}
@@ -54,7 +54,7 @@
     <aside class="side">
       <div class="sidebar-identity">
         <div id="brand-name" class="brand">Tin Lung Heen</div>
-        <h1><button id="wine-list-title" type="button" aria-haspopup="dialog">Master Wine List</button></h1>
+        <h1><span id="guest-wine-list-title" class="wine-list-title">Master Wine List</span><button id="wine-list-title" class="wine-list-title" type="button" aria-haspopup="dialog" hidden>Master Wine List</button></h1>
         <p id="sidebar-season" class="sidebar-season"></p>
       </div>
       <nav id="nav" class="nav"></nav>
@@ -74,6 +74,7 @@
   </div>
   <dialog id="wine-overview" aria-labelledby="wine-overview-title"></dialog>
   <dialog id="guest-theme-dialog" class="catalogue-dialog" aria-labelledby="guest-theme-title"></dialog>
+  <dialog id="guest-layout-dialog" class="catalogue-dialog" aria-labelledby="guest-layout-title"></dialog>
 <div id="site-disabled" class="site-disabled-overlay" hidden> <div class="site-disabled-card"> <div class="site-disabled-brand"> Tin Lung Heen </div> <h2 class="site-disabled-title"> This Installation Has Been Disabled </h2> <p class="site-disabled-message"> Please contact management. </p> </div> </div>
   <div id="remote-lock" class="remote-lock-overlay" hidden role="dialog" aria-modal="true" aria-labelledby="remote-lock-title">
     <form id="remote-lock-form" class="remote-lock-card">
@@ -91,7 +92,8 @@
   <script defer src="https://www.gstatic.com/firebasejs/12.4.0/firebase-database-compat.js"></script>
   <script defer src="data/wines.js?v=toolbar-spacing-20261104-1"></script>
   <script defer src="js/catalogue.js?v=manager-history-avatars-20261117-1"></script>
-  <script defer src="js/guest-theme.js?v=1"></script>
-  <script defer src="js/app.js?v=guest-themes-2"></script>
+  <script defer src="js/guest-theme.js?v=2"></script>
+  <script defer src="js/guest-layout.js?v=1"></script>
+  <script defer src="js/app.js?v=centered-headings-1"></script>
 </body>
 </html>
