@@ -61,8 +61,10 @@ Complete these steps in the existing **tin-lung-heen-wine-stock** project:
    history identifies who published each change. Anonymous customers must
    not be able to read history or legacy avatar assignments.
 
-Manager Mode requires a Firebase sign-in and the server-side allowlist. Click
-the name at the top right to lock and sign out. Reloading the tab or reaching
+Manager Mode requires a Firebase sign-in and the server-side allowlist. When
+the welcome screen reaches 100%, select **Enter** to open Manager Mode or
+**Cancel** to sign out without entering. Click the name at the top right to
+lock and sign out. Reloading the tab or reaching
 eight hours requires another sign-in. Customers do not sign in.
 
 ## Guest themes

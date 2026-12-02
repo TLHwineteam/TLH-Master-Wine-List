@@ -196,6 +196,7 @@ const STAFF_SESSION_MS=8*60*60*1000;
 const STAFF_NAMES=new Map([['benson','Benson'],['marco','Marco'],['jin','Jin']]);
 const STAFF_ACCOUNT_DOMAIN='tin-lung-heen-wine-stock.firebaseapp.com';
 let staffSession=null,staffSigningIn=false,staffAuthReady=false;
+let confirmStaffEntry=null;
 function staffAccountName(email){
   const [name,domain,...extra]=String(email||'').toLowerCase().split('@');
   return domain===STAFF_ACCOUNT_DOMAIN&&!extra.length?STAFF_NAMES.get(name):undefined;
@@ -214,12 +215,17 @@ staffDialog.innerHTML=`<form class="staff-dialog-card">
   </div>
   <p class="staff-error" role="alert" hidden></p>
   <div class="staff-loading" hidden><div class="staff-loading-track" aria-hidden="true"><span></span></div><p role="status"></p></div>
+  <div class="staff-confirm" hidden>
+    <div class="staff-dialog-actions"><button type="button" class="staff-back staff-cancel"></button><button type="button" class="staff-enter staff-unlock"></button></div>
+  </div>
 </form>`;
 document.body.appendChild(staffDialog);
 const staffForm=staffDialog.querySelector('form'),staffFields=staffDialog.querySelector('.staff-fields');
 const staffNameInput=staffForm.elements.username,staffPasswordInput=staffForm.elements.password;
 const staffError=staffDialog.querySelector('.staff-error'),staffLoading=staffDialog.querySelector('.staff-loading');
 const staffStatus=staffLoading.querySelector('p'),staffFill=staffLoading.querySelector('span');
+const staffConfirm=staffDialog.querySelector('.staff-confirm'),staffEnter=staffConfirm.querySelector('.staff-enter');
+const staffBack=staffConfirm.querySelector('.staff-back');
 function staffUnlocked(){
   return Boolean(!guestTheme.preview&&catalogueManager&&staffSession&&staffSession.expires>Date.now()&&
     staffSession.uid===catalogueAuth?.currentUser?.uid);
@@ -254,12 +260,14 @@ async function lockStaffMode(){
 function showStaffError(message){staffError.textContent=message;staffError.hidden=false;}
 function showStaffLogin(){
   staffForm.reset();
-  staffError.hidden=true;staffLoading.hidden=true;staffFields.hidden=false;
+  staffError.hidden=true;staffLoading.hidden=true;staffConfirm.hidden=true;staffFields.hidden=false;
   staffDialog.querySelector('.staff-dialog-title').textContent=catalogueText('Manager login','管理員登入');
   staffDialog.querySelector('.staff-name-label').textContent=catalogueText('Login name','登入名稱');
   staffDialog.querySelector('.staff-password-label').textContent=catalogueText('Password','密碼');
   staffDialog.querySelector('.staff-cancel').textContent=catalogueText('Cancel','取消');
   staffDialog.querySelector('.staff-unlock').textContent=catalogueText('Sign in','登入');
+  staffBack.textContent=catalogueText('Cancel','取消');
+  staffEnter.textContent=catalogueText('Enter','進入');
   staffDialog.showModal();staffNameInput.focus();
 }
 async function animateStaffLogin(name){
@@ -279,11 +287,21 @@ async function animateStaffLogin(name){
     });
   }
   staffFill.style.width='100%';staffLoading.dataset.progress='100%';
-  staffStatus.textContent=`Welcome, ${name}`;
-  await new Promise(resolve=>setTimeout(resolve,450));
+  staffStatus.textContent=catalogueText(`Welcome, ${name}`,`歡迎，${name}`);
+}
+function finishStaffConfirmation(enter){
+  if(!confirmStaffEntry)return;
+  const resolve=confirmStaffEntry;
+  confirmStaffEntry=null;
+  staffConfirm.hidden=true;
+  resolve(enter);
 }
 staffDialog.querySelector('.staff-cancel').onclick=()=>staffDialog.close();
-staffDialog.addEventListener('cancel',event=>{if(staffSigningIn)event.preventDefault();});
+staffEnter.onclick=()=>finishStaffConfirmation(true);
+staffBack.onclick=()=>finishStaffConfirmation(false);
+staffDialog.addEventListener('cancel',event=>{
+  if(staffSigningIn){event.preventDefault();finishStaffConfirmation(false);}
+});
 staffDialog.addEventListener('close',()=>{staffPasswordInput.value='';});
 staffForm.onsubmit=async event=>{
   event.preventDefault();
@@ -294,7 +312,7 @@ staffForm.onsubmit=async event=>{
   const invalid=catalogueText('Incorrect login details or this account is not authorised.','登入資料不正確，或帳戶未獲授權。');
   if(!name){showStaffError(invalid);return;}
   staffSigningIn=true;staffError.hidden=true;
-  const controls=[...staffForm.elements];
+  const controls=staffFields.querySelectorAll('input,button');
   controls.forEach(control=>{control.disabled=true;});
   try{
     const {user}=await auth.signInWithEmailAndPassword(`${username}@${STAFF_ACCOUNT_DOMAIN}`,staffPasswordInput.value);
@@ -305,6 +323,13 @@ staffForm.onsubmit=async event=>{
     }
     await animateStaffLogin(name);
     if(auth.currentUser?.uid!==user.uid||!catalogueManager)throw new Error('Manager access changed during login.');
+    const enter=await new Promise(resolve=>{
+      confirmStaffEntry=resolve;
+      staffConfirm.hidden=false;
+      staffEnter.focus();
+    });
+    if(!enter){await auth.signOut();staffDialog.close();return;}
+    if(auth.currentUser?.uid!==user.uid||!catalogueManager)throw new Error('Manager access changed before entry.');
     staffSession={uid:user.uid,name,expires:Date.now()+STAFF_SESSION_MS};
     staffDialog.close();updateStaffUI();
   }catch(error){
@@ -314,7 +339,10 @@ staffForm.onsubmit=async event=>{
     console.error('Manager login failed:',error.code||error.name);
     staffFields.hidden=false;staffLoading.hidden=true;
     showStaffError(error.code==='auth/network-request-failed'?catalogueText('Connection lost. Reconnect and try again.','連線中斷。請重新連線後再試。'):invalid);
-  }finally{staffPasswordInput.value='';controls.forEach(control=>{control.disabled=false;});staffSigningIn=false;}
+  }finally{
+    staffPasswordInput.value='';controls.forEach(control=>{control.disabled=false;});staffSigningIn=false;
+    if(staffDialog.open&&!staffFields.hidden)staffPasswordInput.focus();
+  }
 };
 staffButton.onclick=()=>{if(staffUnlocked())void lockStaffMode();else showStaffLogin();};
 setInterval(()=>{if(staffSession&&staffSession.expires<=Date.now())void lockStaffMode();else updateStaffUI();},60000);updateStaffUI();
