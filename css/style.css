@@ -842,8 +842,24 @@ html.phone-compact-text .nav .navcat{font-size:17px!important}
 html.phone-compact-text .nav .navsub{font-size:13px!important}
 .status :is(#st,#meta):empty,.status .phone-font[hidden]{display:none}
 .shell > .status{gap:6px;min-width:0}
-.status .search-capsule{display:block;position:relative;flex:1 1 98px;min-width:88px;max-width:440px;margin-inline:auto 4px}
-.status .search{position:relative;min-height:44px;width:100%;padding:8px 10px;font-size:16px}
+.toolbar-controls{
+  display:flex;flex-wrap:wrap;justify-content:flex-end;align-items:center;
+  --toolbar-gap:8px;gap:var(--toolbar-gap);max-width:100%;margin-inline-start:auto;
+}
+.toolbar-actions{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:var(--toolbar-gap)}
+.status .search-capsule{
+  --search-label-size:13px;--search-padding:11px;
+  position:relative;min-width:0;max-width:100%;min-height:44px;
+}
+/* Size the idle control to its translated label, leaving typed text at 16px. */
+.search-capsule::before{
+  content:attr(data-label);display:block;visibility:hidden;white-space:nowrap;
+  padding-inline:calc(var(--search-padding) + 1px);
+}
+.status .search-capsule::before,.status .search::placeholder{
+  font:700 var(--search-label-size) system-ui,sans-serif;
+}
+.status .search{position:absolute;inset:0;height:100%;width:100%;padding:8px var(--search-padding);font-size:16px}
 .status .search::placeholder{color:inherit;opacity:1}
 html:not(.manager-mode) .status .search:focus{outline:2px solid #b68735;outline-offset:2px}
 .status :is(.lang-toggle,.staff-mode-btn,.fullscreen-toggle,.phone-font){flex:none;margin:0}
@@ -851,21 +867,27 @@ html:not(.manager-mode) .status .search:focus{outline:2px solid #b68735;outline-
   background:#fffaf0;color:#76521d;font:700 13px system-ui;cursor:pointer}
 .status .phone-font[aria-pressed="true"]{background:#e6c477;color:#221910}
 .status .phone-font:focus-visible{outline:2px solid #c39244;outline-offset:2px}
-.status .search:placeholder-shown{
-  text-align:center;padding-inline:7px;
-}
+.status .search:placeholder-shown{text-align:center}
 .status .search:placeholder-shown::-webkit-search-cancel-button{display:none}
+@media(min-width:900px){
+  .status .search-capsule:focus-within{min-inline-size:22rem}
+}
 @media(max-width:600px){
   .app,.navigation-hidden .app{display:grid;grid-template-columns:minmax(0,1fr)}
   .app .shell{display:contents}
   .shell > .status{grid-area:1/1}
   .app .side{grid-area:2/1}
   .shell > .main{grid-area:3/1}
-  .shell > .status{gap:4px;padding-inline:max(8px,env(safe-area-inset-left,0px)) max(8px,env(safe-area-inset-right,0px))}
-  .status .search-capsule{margin-inline:0 4px}
-  .status .search{padding-inline:7px}
-  .status .search::placeholder{font-size:12px}
+  .shell > .status{padding-inline:max(8px,env(safe-area-inset-left,0px)) max(8px,env(safe-area-inset-right,0px))}
+  .toolbar-controls{justify-content:center;--toolbar-gap:6px;margin-inline:auto}
+  .status .search-capsule{--search-label-size:12px;--search-padding:8px}
   .status .lang-toggle{min-width:54px;padding-inline:5px}
+}
+@media(max-width:350px){
+  .shell > .status{padding-inline:max(5px,env(safe-area-inset-left,0px)) max(5px,env(safe-area-inset-right,0px))}
+  .toolbar-controls{--toolbar-gap:4px}
+  .status .search-capsule{--search-padding:6px}
+  .manager-mode .status .staff-mode-btn.unlocked{padding-inline:4px}
 }
 
 #wine-overview{width:min(680px,calc(100% - 24px));max-height:calc(100dvh - 26px);padding:clamp(16px,4vw,32px);

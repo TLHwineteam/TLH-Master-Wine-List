@@ -101,12 +101,11 @@ function updateNavigationToggle(){
 }
 navToggle.addEventListener('click',()=>{navigationHidden=!navigationHidden;localStorage.setItem(NAVIGATION_HIDDEN_STORAGE_KEY,String(navigationHidden));updateNavigationToggle();});
 let lang=localStorage.getItem('wineListLanguage')==='zh'?'zh':'en';
-const searchCapsule=document.createElement('div');searchCapsule.className='search-capsule';
-q.before(searchCapsule);searchCapsule.appendChild(q);
+const searchCapsule=q.closest('.search-capsule');
 const pick=(obj,key)=>lang==='zh'&&obj&&obj[key+'Zh']?obj[key+'Zh']:(obj?.[key]??'');
 const categoryTitle=category=>lang!=='zh'&&category.id==='c2'&&!category.layoutRenamed?'Wine By The Glass':pick(category,'title');
-const ui=()=>lang==='zh'?{brand:'天龍軒',search:'搜尋酒款',selections:'款精選',updated:'更新於',featured:'重點推介',heroTitle:'每月精選佳釀',heroSub:'精選珍稀佳釀，細味酒莊與年份故事',legal:'所有價格均以港幣計算，另收加一服務費。售價超過港幣10,000元的酒款均按現況出售，開瓶後恕不退換。',legalGeneral:'所有價格均以港幣計算，另收加一服務費。所有酒款均經品質檢查。售價超過港幣10,000元的酒款均按現況出售，開瓶後恕不退換。',noFeature:'暫未有精選酒款。'}:{brand:'Tin Lung Heen',search:'Search wines',selections:'selections',updated:'Updated',featured:'Featured selection',heroTitle:'Wine of the Month',heroSub:'A rare bottle selected for a closer look',legal:'All prices are in HK$ and subject to 10% service charge. Wines priced over HK$10,000 are sold "AS-IS"; no return or refund after the wine is opened.',legalGeneral:'All prices are in HK$ and subject to 10% service charge. All wines are inspected for quality. Wines priced over HK$10,000 are sold "AS-IS"; no return or refund after the wine is opened.',noFeature:'No featured wine found.'};
-const langToggle=document.createElement('button');langToggle.type='button';langToggle.className='lang-toggle';q.after(langToggle);
+const ui=()=>lang==='zh'?{brand:'天龍軒',search:'搜尋酒款（按酒莊、年份或產區）',selections:'款精選',updated:'更新於',featured:'重點推介',heroTitle:'每月精選佳釀',heroSub:'精選珍稀佳釀，細味酒莊與年份故事',legal:'所有價格均以港幣計算，另收加一服務費。售價超過港幣10,000元的酒款均按現況出售，開瓶後恕不退換。',legalGeneral:'所有價格均以港幣計算，另收加一服務費。所有酒款均經品質檢查。售價超過港幣10,000元的酒款均按現況出售，開瓶後恕不退換。',noFeature:'暫未有精選酒款。'}:{brand:'Tin Lung Heen',search:'Search Wines (by producer, vintage or region)',selections:'selections',updated:'Updated',featured:'Featured selection',heroTitle:'Wine of the Month',heroSub:'A rare bottle selected for a closer look',legal:'All prices are in HK$ and subject to 10% service charge. Wines priced over HK$10,000 are sold "AS-IS"; no return or refund after the wine is opened.',legalGeneral:'All prices are in HK$ and subject to 10% service charge. All wines are inspected for quality. Wines priced over HK$10,000 are sold "AS-IS"; no return or refund after the wine is opened.',noFeature:'No featured wine found.'};
+const langToggle=document.createElement('button');langToggle.type='button';langToggle.className='lang-toggle';document.querySelector('.toolbar-actions').prepend(langToggle);
 const phoneFontButton=document.createElement('button');
 phoneFontButton.type='button';phoneFontButton.className='phone-font';phoneFontButton.textContent='A+';
 langToggle.after(phoneFontButton);
@@ -189,7 +188,7 @@ function updateLanguageUI(){
   langToggle.innerHTML=
     lang==='zh'
       ? '<span class="active">繁</span><span>/</span><span>EN</span>'
-      : '<span>繁</span><span>/</span><span class="active">EN</span>';langToggle.setAttribute('aria-label',lang==='zh'?'切換至英文':'Switch to Traditional Chinese');document.documentElement.lang=lang==='zh'?'zh-Hant-HK':'en-GB';brandName.textContent=ui().brand;guestWineListTitle.textContent=wineListTitle.textContent=catalogueText('Master Wine List','葡萄酒及飲料全單');q.placeholder=ui().search;q.setAttribute('aria-label',ui().search);updateReadingSize();updateNavigationToggle();updateFullscreenUI();}
+      : '<span>繁</span><span>/</span><span class="active">EN</span>';langToggle.setAttribute('aria-label',lang==='zh'?'切換至英文':'Switch to Traditional Chinese');document.documentElement.lang=lang==='zh'?'zh-Hant-HK':'en-GB';brandName.textContent=ui().brand;guestWineListTitle.textContent=wineListTitle.textContent=catalogueText('Master Wine List','葡萄酒及飲料全單');q.placeholder=searchCapsule.dataset.label=ui().search;q.setAttribute('aria-label',q.placeholder);updateReadingSize();updateNavigationToggle();updateFullscreenUI();}
 langToggle.onclick=()=>{lang=lang==='zh'?'en':'zh';localStorage.setItem('wineListLanguage',lang);updateLanguageUI();updateStaffUI();navR();render();};updateLanguageUI();
 const STAFF_SESSION_MS=8*60*60*1000;
 const STAFF_NAMES=new Map([['benson','Benson'],['marco','Marco'],['jin','Jin']]);
