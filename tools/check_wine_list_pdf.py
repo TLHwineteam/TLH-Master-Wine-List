@@ -13,7 +13,6 @@ from pathlib import Path
 from pypdf import PdfReader
 
 from generate_wine_list_pdf import (
-    DEFAULT_APP_URL,
     FEATURE_TITLE,
     MASTER_INDEX_TITLE,
     WineDataError,
@@ -107,11 +106,6 @@ def main() -> None:
         default=Path("data/wines.js"),
         help="source JavaScript data file (default: data/wines.js)",
     )
-    parser.add_argument(
-        "--app-url",
-        default=DEFAULT_APP_URL,
-        help=f"expected target for the first-page APP button (default: {DEFAULT_APP_URL})",
-    )
     args = parser.parse_args()
 
     path = args.pdf_path
@@ -141,17 +135,11 @@ def main() -> None:
             fail(f"the welcome cover is missing {label!r}")
     if not first_page.images:
         fail("the welcome cover is missing the restaurant logo")
-    if "APP" not in first_page_text:
-        fail("first page is missing the APP button")
-    app_link_found = False
-    for annotation_reference in first_page.get("/Annots", []):
-        annotation = annotation_reference.get_object()
-        action = annotation.get("/A")
-        if action and action.get("/URI") == args.app_url:
-            app_link_found = True
-            break
-    if not app_link_found:
-        fail(f"first page APP button does not link to {args.app_url}")
+    if "APP" in first_page_text.split() or any(
+        annotation.get_object().get("/A", {}).get("/S") == "/URI"
+        for page in reader.pages for annotation in page.get("/Annots", [])
+    ):
+        fail("the PDF must not link out to the app")
 
     text = "\n".join(page_texts)
     for expected in (
@@ -163,10 +151,12 @@ def main() -> None:
         if expected not in text:
             fail(f"expected text not found: {expected!r}")
     feature = first_feature(wine_data)
-    if feature and FEATURE_TITLE not in page_texts[2]:
+    feature_title = next((category["title"] for category in wine_data
+                          if category.get("id") == "c0" and category.get("layoutRenamed")), FEATURE_TITLE)
+    if feature and feature_title not in page_texts[2]:
         fail("Wine of The Month must follow the overview index")
     front, master = catalogue_groups(wine_data)
-    overview_titles = ([FEATURE_TITLE] if feature else []) + [
+    overview_titles = ([feature_title] if feature else []) + [
         category["title"] for category in front
     ]
     if master:

@@ -28,7 +28,7 @@ html:is([data-guest-theme="christmas"],[data-guest-theme="lunar-new-year"]):not(
   & .nav .navcat.active{background:var(--season-gold);border-color:var(--season-gold);color:var(--season-dark)}
   & .nav .navsub.active{background:var(--season-panel);color:var(--season-gold)!important}
   & :is(.shell > .status,.page-strip,#home-screen-status){background:var(--season-dark);border-color:var(--season-line)}
-  & .status :is(.search,.pdf-link,.lang-toggle,.staff-mode-btn,.fullscreen-toggle,.phone-font){
+  & .status :is(.search,.lang-toggle,.staff-mode-btn,.fullscreen-toggle,.phone-font){
     background:var(--season-panel);border-color:var(--season-line);color:#fff4db;
   }
   & .status .lang-toggle span{opacity:.78}

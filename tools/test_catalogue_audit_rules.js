@@ -33,7 +33,7 @@ window.runCatalogueRuleTests=async()=>{
     if(typeof expression==='boolean')return expression;
     const args={auth,root:new Snapshot(oldTree),data:new Snapshot(oldTree,path),
       newData:new Snapshot(newTree,path),now,query,...variables};
-    return Function(...Object.keys(args),`return (${expression});`)(...Object.values(args));
+    return Function(...Object.keys(args),`return (${expression.replaceAll('.matches(','.match(')});`)(...Object.values(args));
   };
   const childRule=(rule,key)=>{
     if(rule[key])return [rule[key],{}];
@@ -135,6 +135,19 @@ window.runCatalogueRuleTests=async()=>{
   assert(!allowed(apply(restored,deletion),event('restore','change','audit-4')),'Deleted markers cannot be restored by a forged client');
   assert(!allowed(legacy,hide,null),'Anonymous catalogue writes are denied');
   assert(!allowed(legacy,hide,{uid:'unlisted',displayName:'No',email:''}),'Non-allowlisted catalogue writes are denied');
+  const layoutValue='v2:'+JSON.stringify({order:'default',removed:['c10'],titles:[['c1','Specials','精選']],
+    moves:Array.from({length:20},(_,i)=>[`listing-key-${i}`,'c2','France'])});
+  const layoutChange=(value,previous='default',id='layout-update')=>({
+    'settings/guestLayout':value,'settings/managerAuditIds/guestLayout':id,
+    [`wineCatalogue/auditV1/${id}`]:{action:'guestLayout',key:'guestLayout',targetType:'settings',
+      targetId:'guestLayout',previous,value,actor,at:{'.sv':'timestamp'}}
+  });
+  const richLayout=layoutChange(layoutValue);
+  assert(layoutValue.length>512&&allowed(legacy,richLayout),'Versioned structure and its matching audit may exceed the old 512-character limit');
+  assert(!allowed(legacy,richLayout,null),'Guests cannot publish a category structure');
+  assert(!allowed(legacy,{'settings/guestLayout':layoutValue}),'The category structure requires a matching audit');
+  assert(!allowed(apply(legacy,richLayout),layoutChange('c2,c1','default','stale-layout')),'A stale editor cannot overwrite the latest structure');
+  assert(allowed(apply(legacy,richLayout),layoutChange('c2,c1',layoutValue,'reset-layout')),'A legacy-format layout can replace a versioned layout');
   assert(readable(hidden,'wineCatalogue/v1',null),'Public catalogue reads remain compatible');
   assert(!readable(hidden,'wineCatalogue',null),'Public clients cannot read the private audit ancestor');
   assert(!readable(hidden,'wineCatalogue/auditV1',null,{orderByChild:'at',limitToLast:100}),'Anonymous history reads are denied');

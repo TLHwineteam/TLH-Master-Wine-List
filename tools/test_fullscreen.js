@@ -164,9 +164,9 @@ window.runHomeScreenTests=async()=>{
     assert(getComputedStyle(status).backgroundColor===band.backgroundColor
       &&getComputedStyle(status).backgroundImage==='none'&&getComputedStyle(status).backdropFilter==='none',
       'Customer toolbar and system backdrop form a continuous opaque charcoal surface');
-    assert(getComputedStyle(document.querySelector('.pdf-link')).backgroundColor==='rgb(41, 36, 31)'
-      &&getComputedStyle(document.querySelector('.pdf-link')).color==='rgb(230, 196, 119)'
-      &&getComputedStyle(q).backgroundColor===getComputedStyle(document.querySelector('.pdf-link')).backgroundColor
+    assert(getComputedStyle(langToggle).backgroundColor==='rgb(41, 36, 31)'
+      &&getComputedStyle(langToggle).color==='rgb(230, 196, 119)'
+      &&getComputedStyle(q).backgroundColor===getComputedStyle(langToggle).backgroundColor
       &&getComputedStyle(meta).color==='rgb(212, 198, 175)',
       'Toolbar buttons and search share the dark palette with readable gold and cream text');
     const compact=document.documentElement.classList.contains('phone-compact-text');

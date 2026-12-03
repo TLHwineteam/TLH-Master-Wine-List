@@ -14,7 +14,7 @@ html.manager-mode{
 .staff-fields label{display:block;margin-top:14px;font-size:13px}
 .staff-fields input{
   display:block;width:100%;margin-top:5px;padding:10px 12px;border:1px solid #599e6d;
-  border-radius:4px;background:#101913;color:#e0f6e5;font:inherit;
+  border-radius:4px;background:#101913;color:#e0f6e5;font:inherit;font-size:16px;
 }
 .staff-fields input:focus-visible,.staff-dialog button:focus-visible{outline:2px solid #83ff9f;outline-offset:3px}
 .staff-dialog .staff-cancel{border-color:#599e6d;background:#101913;color:#e0f6e5}
@@ -43,6 +43,9 @@ html[lang="zh-Hant-HK"].manager-mode .sidebar-identity::after{content:"> 職員�
 }
 .manager-mode .nav::before{content:"$ ls ./categories" / ""}
 .manager-mode .catalogue-toolbar::before{content:"./catalogue" / "";padding-bottom:8px;border-bottom:1px dashed var(--line)}
+.manager-mode .catalogue-pdf-download{color:var(--gold);font-weight:700}
+.manager-mode .catalogue-pdf-download:focus-visible{outline:2px solid var(--gold);outline-offset:3px}
+.manager-mode .catalogue-pdf-result:not(:has(.catalogue-pdf-status:not(:empty))){margin:0}
 .manager-mode .navgroup+.navgroup{margin-top:7px}
 .manager-mode .nav :is(.navcat,.navsub){
   min-height:44px;border:1px solid var(--line);border-radius:2px;background:var(--card);color:var(--ink)!important;
@@ -60,7 +63,7 @@ html[lang="zh-Hant-HK"].manager-mode .sidebar-identity::after{content:"> 職員�
   color:var(--ink);background:var(--dark);border-color:var(--line);backdrop-filter:none;
 }
 .home-screen.manager-mode .status{top:var(--home-screen-top);padding-top:6px}
-.manager-mode .status :is(.pdf-link,.lang-toggle,.staff-mode-btn,.fullscreen-toggle,.phone-font,.search),
+.manager-mode .status :is(.lang-toggle,.staff-mode-btn,.fullscreen-toggle,.phone-font,.search),
 .manager-mode :is(.catalogue-toolbar button,.catalogue-dialog button,.catalogue-manage,.wine-ai-button,.nav-toggle,
 .marker-clear-all,.format-btn,.glass-quantity,.seat-btn,.page-subcategory-option){
   min-height:44px;border:1px solid var(--line);border-radius:4px;background:var(--terminal-raised);color:var(--ink);
@@ -156,11 +159,14 @@ html[lang="zh-Hant-HK"].manager-mode .sidebar-identity::after{content:"> 職員�
 .guest-layout-name small{display:block;color:var(--muted);margin-top:3px}
 .guest-layout-controls{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
 .guest-layout-controls button{min-width:44px}
-.guest-layout-status:empty{display:none}
-@media(min-width:620px){
-  .guest-layout-list li{position:relative;padding-inline-end:195px;min-height:60px;align-content:center}
-  .guest-layout-controls{position:absolute;inset-inline-end:0;top:7px;margin:0}
+.guest-layout-editor label{display:block;margin:10px 0}
+.guest-layout-editor :is(input,select){
+  display:block;width:100%;max-width:100%;margin-top:4px;padding:8px;
+  border:1px solid var(--terminal-highlight);border-radius:4px;
+  background:var(--terminal-raised);color:var(--ink);font:inherit;font-size:16px;
 }
+.guest-layout-editor button{margin:4px 4px 4px 0}
+.guest-layout-status:empty{display:none}
 @media(max-width:600px){
   .manager-mode .status{padding-block:3px}
   .manager-mode .status .lang-toggle{min-width:54px}

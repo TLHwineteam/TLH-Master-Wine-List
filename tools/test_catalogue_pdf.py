@@ -4,31 +4,29 @@ import json
 import tempfile
 import unittest
 from pathlib import Path
-from types import SimpleNamespace
-from unittest.mock import Mock
 
+from pypdf import PdfReader
 from reportlab.platypus import Spacer
 
 from generate_wine_list_pdf import (
-    DEFAULT_APP_URL, CatalogueRow, WineDataError, first_feature, load_wine_data,
-    paginate_catalogue, register_fonts, welcome_header,
+    CatalogueRow, WineDataError, build_pdf, first_feature, load_wine_data,
+    paginate_catalogue, register_fonts,
 )
 
 
 class CataloguePDFTests(unittest.TestCase):
-    def test_only_guest_device_cover_has_app_button(self):
-        register_fonts(None)
-        document = SimpleNamespace(page=1, wine_count=10, updated_date="3 Dec 2026", app_url=None)
-        canvas = Mock()
-        welcome_header(canvas, document)
-        canvas.linkURL.assert_not_called()
-        self.assertNotIn("APP", [call.args[-1] for call in canvas.drawCentredString.call_args_list])
-
-        canvas.reset_mock()
-        document.app_url = DEFAULT_APP_URL
-        welcome_header(canvas, document)
-        self.assertEqual(canvas.linkURL.call_args.args[0], DEFAULT_APP_URL)
-        self.assertIn("APP", [call.args[-1] for call in canvas.drawCentredString.call_args_list])
+    def test_moved_bottle_price_is_kept_in_by_the_glass_category(self):
+        data = [{
+            "id": "c2", "title": "Wine By The Glass",
+            "sections": [{"name": "Selections", "items": [{
+                "name": "Moved Listing", "price": "$9,876", "layoutSourceKey": "original-key",
+            }]}],
+        }]
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "wine.pdf"
+            build_pdf(data, Path(__file__).resolve().parents[1], path, register_fonts(None), 1, "4 Dec 2026")
+            pages = PdfReader(path).pages
+            self.assertTrue(any("Moved Listing" in (text := page.extract_text()) and "$9,876" in text for page in pages))
 
     def load(self, hidden):
         data = [{

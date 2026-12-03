@@ -252,9 +252,7 @@
 /* Traditional Chinese / English language toggle */
 .lang-toggle{margin-left:14px;min-width:72px;padding:7px 10px;border:1px solid #b68735;border-radius:7px;background:#fffaf0;color:#756a5d;font-size:13px;font-weight:700;letter-spacing:.04em;cursor:pointer;white-space:nowrap}
 .lang-toggle:hover,.lang-toggle:focus-visible{background:#f3e5c6;outline:none}
-.pdf-link,.status .search{border:1px solid #b68735;border-radius:7px;background:#fffaf0;color:#76521d}
-.pdf-link{display:inline-flex;align-items:center;margin-right:10px;padding:7px 11px;font-size:12px;font-weight:800;letter-spacing:.04em;text-decoration:none;white-space:nowrap}
-.pdf-link:hover,.pdf-link:focus-visible{background:#f3e5c6;outline:2px solid rgba(182,135,53,.28);outline-offset:2px}
+.status .search{border:1px solid #b68735;border-radius:7px;background:#fffaf0;color:#76521d}
 .lang-toggle span{opacity:.55}.lang-toggle span.active{color:#76521d;opacity:1}
 html[lang="zh-Hant-HK"] .wotm-summary h2{font-family:"Noto Serif TC","Songti TC","PMingLiU",serif}
 html[lang="zh-Hant-HK"] .wotm-copy{font-family:"PingFang HK","Microsoft JhengHei",sans-serif;letter-spacing:.01em}
@@ -778,16 +776,16 @@ html.home-screen:not(.manager-mode) .shell>.status{
   -webkit-backdrop-filter:none;backdrop-filter:none;box-shadow:none;
 }
 .home-screen:not(.manager-mode) .status .meta{color:#d4c6af}
-.home-screen:not(.manager-mode) .status :is(.pdf-link,.fullscreen-toggle,.lang-toggle,.font-controls,.staff-mode-btn,.search){
+.home-screen:not(.manager-mode) .status :is(.fullscreen-toggle,.lang-toggle,.font-controls,.staff-mode-btn,.search){
   background:#29241f;color:#e6c477;border-color:#b68735;
 }
 .home-screen:not(.manager-mode) .status .font-btn{color:#e0d6c9}
 .home-screen:not(.manager-mode) .status .lang-toggle span{opacity:.78}
 .home-screen:not(.manager-mode) .status .lang-toggle span.active{color:#f2d99c;opacity:1}
-.home-screen:not(.manager-mode) .status :is(.pdf-link,.fullscreen-toggle,.lang-toggle,.font-btn,.staff-mode-btn):hover{
+.home-screen:not(.manager-mode) .status :is(.fullscreen-toggle,.lang-toggle,.font-btn,.staff-mode-btn):hover{
   background:#3b3023;
 }
-.home-screen:not(.manager-mode) .status :is(.pdf-link,.fullscreen-toggle,.lang-toggle,.font-btn,.staff-mode-btn):focus-visible{
+.home-screen:not(.manager-mode) .status :is(.fullscreen-toggle,.lang-toggle,.font-btn,.staff-mode-btn):focus-visible{
   outline:2px solid #e6c477;outline-offset:2px;
 }
 .home-screen:not(.manager-mode) .status .font-btn:focus-visible{outline-offset:-3px}
@@ -803,7 +801,7 @@ html:not(.manager-mode) .status:not(.has-marker){min-height:57px}
 html:not(.manager-mode) .status .meta{
   flex:1 1 0;min-width:0;overflow:hidden;text-overflow:ellipsis;
 }
-html:not(.manager-mode) .status :is(.pdf-link,.lang-toggle,.staff-mode-btn){
+html:not(.manager-mode) .status :is(.lang-toggle,.staff-mode-btn){
   flex-shrink:0;min-height:44px;display:inline-flex;align-items:center;justify-content:center;
 }
 html:not(.manager-mode) .status .font-controls{
@@ -848,7 +846,7 @@ html.phone-compact-text .nav .navsub{font-size:13px!important}
 .status .search{position:relative;min-height:44px;width:100%;padding:8px 10px;font-size:16px}
 .status .search::placeholder{color:inherit;opacity:1}
 html:not(.manager-mode) .status .search:focus{outline:2px solid #b68735;outline-offset:2px}
-.status :is(.pdf-link,.lang-toggle,.staff-mode-btn,.fullscreen-toggle,.phone-font){flex:none;margin:0}
+.status :is(.lang-toggle,.staff-mode-btn,.fullscreen-toggle,.phone-font){flex:none;margin:0}
 .status .phone-font{min-width:44px;min-height:44px;border:1px solid #b68735;border-radius:7px;
   background:#fffaf0;color:#76521d;font:700 13px system-ui;cursor:pointer}
 .status .phone-font[aria-pressed="true"]{background:#e6c477;color:#221910}

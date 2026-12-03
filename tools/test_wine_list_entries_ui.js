@@ -20,8 +20,8 @@ window.runWineEntryUITests=()=>{
     lang='zh';updateLanguageUI();navR();render();
     assert(main.querySelector('h2').textContent==='季節精選'&&nav.textContent.includes('季節精選'),
       'Seasonal Selection appears in the Chinese heading and navigation');
-    assert(new URL(document.querySelector('#pdf-link').href).pathname.endsWith('/TLH-Master-Wine-List.pdf'),
-      'PDF opens the shareable PDF directly');
+    assert(!document.querySelector('.status a[href*=".pdf"]'),
+      'The guest toolbar does not link to a PDF');
     for(const [language,champagne,grower] of [['en','Champagne','Grower Champagne & Grower Sparkling'],
       ['zh','香檳','小農香檳及氣泡酒']]){
       lang=language;updateLanguageUI();openCat='';navR();

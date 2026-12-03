@@ -58,7 +58,6 @@ WINE_REGION_WORDS = frozenset(
     "meursault puligny montrachet chassagne julien emilion medoc barsac sauternes "
     "fronsac".split()
 )
-DEFAULT_APP_URL = "https://tlhwineteam.github.io/TLH-Master-Wine-List/?from=pdf"
 WELCOME_LOGO = "images/tin-lung-heen-logo.png"
 FEATURE_TITLE = "Wine of The Month"
 MASTER_INDEX_TITLE = "Index and Master Wine List"
@@ -248,11 +247,6 @@ def parse_args() -> argparse.Namespace:
         "--cjk-font",
         type=Path,
         help="optional licensed TrueType CJK font to embed instead of bundled Noto Serif TC",
-    )
-    parser.add_argument(
-        "--app-url",
-        default=DEFAULT_APP_URL,
-        help=f"URL opened by the PDF's APP button (default: {DEFAULT_APP_URL})",
     )
     return parser.parse_args()
 
@@ -863,13 +857,14 @@ def add_feature_page(
     item: dict[str, Any],
     asset_root: Path,
     styles: dict[str, ParagraphStyle],
+    title: str,
+    title_zh: str,
 ) -> None:
     story.append(Spacer(1, 1.05 * cm))
-    heading = Paragraph(FEATURE_TITLE, styles["cover_title"])
-    title_zh = "本月葡萄酒推介"
-    overview_entry(heading, "overview-feature", FEATURE_TITLE, title_zh, styles)
+    heading = Paragraph(escape(title), styles["cover_title"])
+    overview_entry(heading, "overview-feature", title, title_zh, styles)
     story.append(heading)
-    story.append(Paragraph(title_zh, styles["cover_chinese"]))
+    story.append(Paragraph(escape(title_zh), styles["cover_chinese"]))
 
     image_path = resolve_asset(asset_root, item.get("image"))
     if image_path:
@@ -1281,14 +1276,20 @@ def category_rows(
             headings.append(Spacer(1, 0.12 * cm))
         if section_heading:
             headings.append(section_heading)
+        def listing(item: dict[str, Any]) -> Table:
+            if item.get("layoutSourceKey") and row_builder is wine_by_glass_row:
+                # Imported listings can carry prices that do not fit Glass/Bottle columns.
+                return wine_row(item, styles)
+            return row_builder(item, styles)
+
         first, *rest = section["items"]
         result.append(CatalogueRow(
-            [*headings, row_builder(first, styles)],
+            [*headings, listing(first)],
             continuation_header,
             starts_section=bool(headings),
         ))
         result.extend(
-            CatalogueRow([row_builder(item, styles)], column_header)
+            CatalogueRow([listing(item)], column_header)
             for item in rest
         )
         headings = []
@@ -1536,9 +1537,7 @@ def draw_legal_footer(canvas: Any, document: BaseDocTemplate, include_page_numbe
         canvas.drawRightString(A4_WIDTH - 1.7 * cm, 0.30 * cm, f"{document.page}")
 
 
-def draw_page_header(
-    canvas: Any, document: BaseDocTemplate, include_app_button: bool = False
-) -> None:
+def draw_page_header(canvas: Any, document: BaseDocTemplate) -> None:
     header_y = A4_HEIGHT - 1.17 * cm
     title = "TIN LUNG HEEN  |  MASTER WINE LIST"
     canvas.setFillColor(INK)
@@ -1551,40 +1550,6 @@ def draw_page_header(
     )
     canvas.setFont("WineBodyBold", 8.5)
     canvas.drawCentredString(A4_WIDTH / 2, header_y, title)
-    if include_app_button and document.app_url:
-        button_width, button_height = 0.95 * cm, 0.40 * cm
-        button_x = (
-            A4_WIDTH / 2
-            + pdfmetrics.stringWidth(title, "WineBodyBold", 8.5) / 2
-            + 0.12 * cm
-        )
-        button_y = header_y - 0.14 * cm
-        canvas.setFillColor(GOLD)
-        canvas.roundRect(
-            button_x,
-            button_y,
-            button_width,
-            button_height,
-            2,
-            fill=1,
-            stroke=0,
-        )
-        canvas.setFillColor(INK)
-        canvas.setFont("WineBodyBold", 6.5)
-        canvas.drawCentredString(
-            button_x + button_width / 2,
-            button_y + 3.1,
-            "APP",
-        )
-        canvas.linkURL(
-            document.app_url,
-            (button_x, button_y, button_x + button_width, button_y + button_height),
-            thickness=0,
-        )
-
-
-def welcome_header(canvas: Any, document: BaseDocTemplate) -> None:
-    catalogue_header(canvas, document, include_app_button=True)
 
 
 def overview_header(canvas: Any, document: BaseDocTemplate) -> None:
@@ -1617,14 +1582,14 @@ def inner_page_header(canvas: Any, document: BaseDocTemplate, destination: str) 
     canvas.restoreState()
 
 
-def catalogue_header(canvas: Any, document: BaseDocTemplate, include_app_button: bool = False) -> None:
+def catalogue_header(canvas: Any, document: BaseDocTemplate) -> None:
     canvas.saveState()
     canvas.setFillColor(PAPER)
     canvas.rect(0, 0, A4_WIDTH, A4_HEIGHT, fill=1, stroke=0)
     canvas.setStrokeColor(INK)
     canvas.setLineWidth(0.75)
     canvas.line(1.7 * cm, A4_HEIGHT - 1.45 * cm, A4_WIDTH - 1.7 * cm, A4_HEIGHT - 1.45 * cm)
-    draw_page_header(canvas, document, include_app_button=include_app_button)
+    draw_page_header(canvas, document)
     draw_legal_footer(canvas, document, include_page_number=True)
     canvas.restoreState()
 
@@ -1646,7 +1611,6 @@ def build_pdf(
     fonts: Fonts,
     wine_count: int,
     updated_date: str,
-    app_url: str | None,
 ) -> None:
     output_path.parent.mkdir(parents=True, exist_ok=True)
     styles = paragraph_styles(fonts)
@@ -1674,7 +1638,7 @@ def build_pdf(
         str(output_path),
         pagesize=A4,
         pageTemplates=[
-            PageTemplate(id="welcome", frames=[feature_frame], onPage=welcome_header),
+            PageTemplate(id="welcome", frames=[feature_frame], onPage=catalogue_header),
             PageTemplate(id="overview", frames=[overview_frame], onPage=overview_header),
             PageTemplate(id="feature", frames=[feature_frame], onPage=front_header),
             PageTemplate(id="front-catalogue", frames=[catalogue_frame], onPage=front_header),
@@ -1687,7 +1651,6 @@ def build_pdf(
     )
     document.wine_count = wine_count
     document.updated_date = updated_date
-    document.app_url = app_url
     front, master = catalogue_groups(data)
     story: list[Any] = []
     add_welcome_page(story, asset_root, styles)
@@ -1695,8 +1658,11 @@ def build_pdf(
     story.extend(create_overview_index(styles))
     feature = first_feature(data)
     if feature:
+        category = next(category for category in data if category.get("id") == "c0")
+        title, title_zh = ((category["title"], category["titleZh"]) if category.get("layoutRenamed")
+                           else (FEATURE_TITLE, "本月葡萄酒推介"))
         story.extend([NextPageTemplate("feature"), PageBreak()])
-        add_feature_page(story, feature, asset_root, styles)
+        add_feature_page(story, feature, asset_root, styles, title, title_zh)
     add_catalogue_pages(story, front, master, styles)
     document.multiBuild(story)
 
@@ -1716,7 +1682,6 @@ def main() -> None:
             fonts,
             wine_count,
             updated_date,
-            args.app_url,
         )
         stamp_updated_date(args.data, generated_at)
     except WineDataError as error:
