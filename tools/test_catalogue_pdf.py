@@ -4,15 +4,32 @@ import json
 import tempfile
 import unittest
 from pathlib import Path
+from types import SimpleNamespace
+from unittest.mock import Mock
 
 from reportlab.platypus import Spacer
 
 from generate_wine_list_pdf import (
-    CatalogueRow, WineDataError, first_feature, load_wine_data, paginate_catalogue,
+    DEFAULT_APP_URL, CatalogueRow, WineDataError, first_feature, load_wine_data,
+    paginate_catalogue, register_fonts, welcome_header,
 )
 
 
 class CataloguePDFTests(unittest.TestCase):
+    def test_only_guest_device_cover_has_app_button(self):
+        register_fonts(None)
+        document = SimpleNamespace(page=1, wine_count=10, updated_date="3 Dec 2026", app_url=None)
+        canvas = Mock()
+        welcome_header(canvas, document)
+        canvas.linkURL.assert_not_called()
+        self.assertNotIn("APP", [call.args[-1] for call in canvas.drawCentredString.call_args_list])
+
+        canvas.reset_mock()
+        document.app_url = DEFAULT_APP_URL
+        welcome_header(canvas, document)
+        self.assertEqual(canvas.linkURL.call_args.args[0], DEFAULT_APP_URL)
+        self.assertIn("APP", [call.args[-1] for call in canvas.drawCentredString.call_args_list])
+
     def load(self, hidden):
         data = [{
             "id": "c0", "title": "Wine of the Month",

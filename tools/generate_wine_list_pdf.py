@@ -1551,7 +1551,7 @@ def draw_page_header(
     )
     canvas.setFont("WineBodyBold", 8.5)
     canvas.drawCentredString(A4_WIDTH / 2, header_y, title)
-    if include_app_button:
+    if include_app_button and document.app_url:
         button_width, button_height = 0.95 * cm, 0.40 * cm
         button_x = (
             A4_WIDTH / 2
@@ -1646,7 +1646,7 @@ def build_pdf(
     fonts: Fonts,
     wine_count: int,
     updated_date: str,
-    app_url: str,
+    app_url: str | None,
 ) -> None:
     output_path.parent.mkdir(parents=True, exist_ok=True)
     styles = paragraph_styles(fonts)

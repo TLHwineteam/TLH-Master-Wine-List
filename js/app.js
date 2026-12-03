@@ -1127,14 +1127,12 @@ async function generateCataloguePdf(){
     // Keep the PDF's category order and master-index boundary, even if a category is hidden.
     const categories=source.map(category=>visible.has(category.id)?category:{...category,sections:[]});
     status.textContent=catalogueText('Generating the print-ready PDF. Keep this page open…','正在生成列印版 PDF，請保持此頁開啟……');
-    const appUrl=new URL('./',location.href);
-    appUrl.searchParams.set('from','pdf');
-    worker=new Worker(new URL('js/pdf-worker.js?v=1',document.baseURI));
+    worker=new Worker(new URL('js/pdf-worker.js?v=2',document.baseURI));
     const pdf=await new Promise((resolve,reject)=>{
       signal.addEventListener('abort',()=>reject(new DOMException('PDF generation cancelled.','AbortError')),{once:true});
       worker.onmessage=({data})=>data.error?reject(new Error(data.error)):resolve(data.pdf);
       worker.onerror=event=>reject(new Error(event.message||'The PDF worker failed to start.'));
-      worker.postMessage({categories,appUrl:appUrl.href});
+      worker.postMessage({categories});
     });
     if(signal.aborted||!staffUnlocked())return;
     const link=catalogueToolbar.querySelector('.catalogue-pdf-download');

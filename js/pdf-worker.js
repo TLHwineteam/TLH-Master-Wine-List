@@ -9,10 +9,10 @@ async function bytes(url,options){
   return new Uint8Array(await response.arrayBuffer());
 }
 
-self.onmessage=async({data:{categories,appUrl}})=>{
+self.onmessage=async({data:{categories}})=>{
   try{
     const wheelRequest=bytes(reportlab,{integrity:reportlabIntegrity});
-    const assets=Promise.all(['tools/generate_wine_list_pdf.py','fonts/noto-serif-tc/Regular.ttf',
+    const assets=Promise.all(['tools/generate_wine_list_pdf.py?v=2','fonts/noto-serif-tc/Regular.ttf',
       'images/tin-lung-heen-logo.png'].map(path=>bytes('../'+path)));
     const startRuntime=async()=>{
       importScripts(runtime+'pyodide.js');
@@ -43,11 +43,10 @@ feature = pdf.first_feature(data)
     }else if(image){
       python.runPython("feature.pop('image', None)");
     }
-    python.globals.set('app_url',appUrl);
     python.runPython(`
 generated_at = pdf.datetime.now(pdf.HONG_KONG_TIME)
 pdf.build_pdf(data, root, root / 'wine-list.pdf', pdf.register_fonts(None),
-              pdf.count_distinct_wines(data), pdf.format_updated_date(generated_at), app_url)
+              pdf.count_distinct_wines(data), pdf.format_updated_date(generated_at), None)
 `);
     const pdf=fs.readFile('/pdf/wine-list.pdf');
     self.postMessage({pdf},[pdf.buffer]);
