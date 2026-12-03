@@ -11,8 +11,8 @@ function createGuestLayout({categories,title,text,escape,isStaff,canPublish,onCh
   }catch(error){console.warn('Guest layout cache unavailable:',error);}
   let firstSync=published==='default';
 
-  function rows(value){
-    const ids=new Set(categories().map(category=>category.id));
+  function rows(value,source=categories()){
+    const ids=new Set(source.map(category=>category.id));
     const ordered=[];
     if(value!=='default'){
       for(const token of value.split(',')){
@@ -21,7 +21,7 @@ function createGuestLayout({categories,title,text,escape,isStaff,canPublish,onCh
       }
     }
     ordered.push(...[...ids].map(id=>({id,hidden:false})));
-    if(ordered.length&&ordered.every(row=>row.hidden))return rows('default');
+    if(ordered.length&&ordered.every(row=>row.hidden))return rows('default',source);
     return ordered;
   }
   function encode(list){
@@ -29,10 +29,12 @@ function createGuestLayout({categories,title,text,escape,isStaff,canPublish,onCh
     const selected=format(list);
     return selected===format(rows('default'))?'default':selected;
   }
-  function guestCategories(){
-    const source=new Map(categories().map(category=>[category.id,category]));
-    return rows(published).filter(row=>!row.hidden).map(row=>source.get(row.id));
+  function categoriesForLayout(source,value){
+    if(value!==null&&!valid(value))throw new Error('Invalid published guest layout.');
+    const byId=new Map(source.map(category=>[category.id,category]));
+    return rows(value??'default',source).filter(row=>!row.hidden).map(row=>byId.get(row.id));
   }
+  function guestCategories(){return categoriesForLayout(categories(),published);}
   function sync(database){
     ref=database.ref(path);
     ref.on('value',snapshot=>{
@@ -158,5 +160,5 @@ function createGuestLayout({categories,title,text,escape,isStaff,canPublish,onCh
     dialog.showModal();
     update();
   }
-  return {guestCategories,custom:()=>published!=='default',sync,open,update,close:()=>dialog.close()};
+  return {guestCategories,categoriesForLayout,custom:()=>published!=='default',sync,open,update,close:()=>dialog.close()};
 }

@@ -87,6 +87,16 @@
       }));
     }
 
+    stateFromRemote(value){
+      const remote=value||{};
+      const state={
+        version:1,updatedAt:remote.updatedAt?new Date(remote.updatedAt).toISOString():null,
+        changes:Object.values(remote.changes||{}),additions:Object.values(remote.additions||{})
+      };
+      this.validateState(state);
+      return state;
+    }
+
     find(key){
       for(const category of this.getData()){
         for(const section of category.sections){
@@ -105,12 +115,7 @@
       ref.on('value',snapshot=>{
         let state,raw;
         try{
-          const remote=snapshot.val()||{};
-          state={
-            version:1,updatedAt:remote.updatedAt?new Date(remote.updatedAt).toISOString():null,
-            changes:Object.values(remote.changes||{}),additions:Object.values(remote.additions||{})
-          };
-          this.validateState(state);
+          state=this.stateFromRemote(snapshot.val());
           raw=JSON.stringify(state);
         }
         catch(error){this.ready=false;this.syncError=error;onStatus(error);return;}

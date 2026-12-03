@@ -1094,16 +1094,77 @@ function catalogueActionHtml(item,category,section){
   if(!staffUnlocked()||!catalogue)return '';
   return `<div class="catalogue-entry-controls">${item.catalogueHidden?`<span class="catalogue-hidden-label">${catalogueText('Hidden from customers','已對顧客隱藏')}</span>`:''}<button type="button" class="catalogue-manage" data-catalogue-key="${esc(catalogueEntryKey(item,category,section))}">${catalogueText('Manage item','管理酒款')}</button></div>`;
 }
+let cataloguePdfJob=null;
+function clearCataloguePdf(){
+  const link=catalogueToolbar.querySelector('.catalogue-pdf-download');
+  if(link.hasAttribute('href'))URL.revokeObjectURL(link.href);
+  link.removeAttribute('href');link.hidden=true;
+  catalogueToolbar.querySelector('.catalogue-pdf-status').textContent='';
+}
+function canGenerateCataloguePdf(){
+  return staffUnlocked()&&catalogue?.ready&&catalogueConnected&&!catalogueBusy&&!catalogue.pending;
+}
+async function generateCataloguePdf(){
+  if(cataloguePdfJob||!canGenerateCataloguePdf())return;
+  clearCataloguePdf();
+  const status=catalogueToolbar.querySelector('.catalogue-pdf-status');
+  const controller=new AbortController(),{signal}=controller;
+  cataloguePdfJob=controller;
+  let timedOut=false,worker;
+  const timeout=setTimeout(()=>{timedOut=true;controller.abort();},180000);
+  updateCatalogueUI();
+  try{
+    status.textContent=catalogueText('Reading the latest saved wine list…','正在讀取最新已儲存酒單……');
+    const read=async path=>{
+      const response=await fetch(`${FIREBASE_CONFIG.databaseURL}/${path}.json`,{cache:'no-store',signal});
+      if(!response.ok)throw new Error(`Could not read ${path} (${response.status}).`);
+      return response.json();
+    };
+    const [remote,layout]=await Promise.all([read('wineCatalogue/v1'),read('settings/guestLayout')]);
+    if(signal.aborted)return;
+    const source=catalogue.getData(false,catalogue.stateFromRemote(remote));
+    const visible=new Set(guestLayout.categoriesForLayout(source,layout).map(category=>category.id));
+    // Keep the PDF's category order and master-index boundary, even if a category is hidden.
+    const categories=source.map(category=>visible.has(category.id)?category:{...category,sections:[]});
+    status.textContent=catalogueText('Generating the print-ready PDF. Keep this page open…','正在生成列印版 PDF，請保持此頁開啟……');
+    const appUrl=new URL('./',location.href);
+    appUrl.searchParams.set('from','pdf');
+    worker=new Worker(new URL('js/pdf-worker.js?v=1',document.baseURI));
+    const pdf=await new Promise((resolve,reject)=>{
+      signal.addEventListener('abort',()=>reject(new DOMException('PDF generation cancelled.','AbortError')),{once:true});
+      worker.onmessage=({data})=>data.error?reject(new Error(data.error)):resolve(data.pdf);
+      worker.onerror=event=>reject(new Error(event.message||'The PDF worker failed to start.'));
+      worker.postMessage({categories,appUrl:appUrl.href});
+    });
+    if(signal.aborted||!staffUnlocked())return;
+    const link=catalogueToolbar.querySelector('.catalogue-pdf-download');
+    link.href=URL.createObjectURL(new Blob([pdf],{type:'application/pdf'}));link.hidden=false;
+    status.textContent=catalogueText('PDF ready to download.','PDF 已生成，可下載。');
+  }catch(error){
+    if(!signal.aborted||timedOut){
+      console.error('Wine-list PDF generation failed:',error);
+      status.textContent=timedOut?catalogueText('PDF generation timed out. Please try again.','生成 PDF 逾時，請再試。')
+        :catalogueText('Could not generate the PDF. Check your connection and try again.','未能生成 PDF。請檢查連線後再試。');
+    }
+  }finally{
+    clearTimeout(timeout);worker?.terminate();controller.abort();cataloguePdfJob=null;updateCatalogueUI();
+  }
+}
 function updateCatalogueUI(){
   if(catalogueHistoryDialog?.open&&!catalogueCanReadHistory())closeCatalogueHistory();
   else if(catalogueHistoryDialog?.open)renderCatalogueHistory();
   catalogueToolbar.hidden=!staffUnlocked();
+  if(catalogueToolbar.hidden){cataloguePdfJob?.abort();clearCataloguePdf();}
   catalogueToolbar.querySelector('[data-action="theme"]').textContent=catalogueText('Change theme','更換主題');
   catalogueToolbar.querySelector('[data-action="layout"]').textContent=catalogueText('Edit wine list structure','編輯酒單結構');
   guestTheme.update();
   guestLayout.update();
   catalogueToolbar.querySelector('[data-action="add"]').textContent=catalogueText('+ Add item','＋ 新增酒款');
   catalogueToolbar.querySelector('[data-action="export"]').textContent=catalogueText('Export wines.js','匯出 wines.js');
+  const pdfButton=catalogueToolbar.querySelector('[data-action="pdf"]');
+  pdfButton.textContent=catalogueText('Generate latest PDF','生成最新 PDF');
+  pdfButton.disabled=Boolean(cataloguePdfJob)||!canGenerateCataloguePdf();
+  catalogueToolbar.querySelector('.catalogue-pdf-download').textContent=catalogueText('Download PDF','下載 PDF');
   const historyButton=catalogueToolbar.querySelector('[data-action="history"]');
   historyButton.textContent=catalogueText('Change history','更新紀錄');
   historyButton.disabled=!catalogueCanReadHistory();
@@ -1115,13 +1176,13 @@ function updateCatalogueUI(){
   });
   const status=catalogueToolbar.querySelector('.catalogue-scope');
   const scope=saving?catalogueText('Saving to Firebase. Keep this page open until confirmed.','正在儲存至 Firebase，確認前請保持本頁開啟。')
-    :!catalogueConnected?catalogueText('Offline: showing the last available catalogue. Editing and export are disabled.','離線：顯示最近可用的酒單，暫停編輯及匯出。')
+    :!catalogueConnected?catalogueText('Offline: editing, export and PDF generation are disabled.','離線：暫停編輯、匯出及生成 PDF。')
     :!catalogue?.ready?catalogueText('Loading the shared catalogue…','正在讀取共用酒單……')
     :catalogueManager?catalogueText('Live Firebase catalogue: saved changes automatically reach connected devices.','Firebase 即時酒單：儲存後會自動更新其他已連線裝置。')
     :catalogueText('Live catalogue. Sign in with an authorised manager account to edit.','即時酒單。請使用已獲授權的管理員帳戶登入以編輯。');
   status.textContent=catalogueError
     ?catalogueText('Catalogue unavailable: ','酒單管理暫不可用：')+catalogueError
-    :scope+' '+catalogueText('Export wines.js and regenerate the PDF when a new PDF is needed.','需要新 PDF 時，請匯出 wines.js 並重新生成。');
+    :scope;
   status.classList.toggle('catalogue-error',Boolean(catalogueError));
 }
 function refreshCatalogue(){
@@ -1263,8 +1324,9 @@ function setupCatalogueUI(){
   catalogueToolbar=document.createElement('section');
   catalogueToolbar.className='catalogue-toolbar';
   catalogueToolbar.hidden=true;
-  catalogueToolbar.innerHTML='<div class="catalogue-toolbar-actions"><button type="button" data-action="add"></button><button type="button" data-action="export"></button><button type="button" data-action="history"></button><button type="button" data-action="theme" aria-haspopup="dialog"></button><button type="button" data-action="layout" aria-haspopup="dialog"></button></div><p class="catalogue-scope" role="status"></p>';
+  catalogueToolbar.innerHTML='<div class="catalogue-toolbar-actions"><button type="button" data-action="add"></button><button type="button" data-action="pdf"></button><button type="button" data-action="export"></button><button type="button" data-action="history"></button><button type="button" data-action="theme" aria-haspopup="dialog"></button><button type="button" data-action="layout" aria-haspopup="dialog"></button></div><p class="catalogue-scope" role="status"></p><p class="catalogue-pdf-result catalogue-scope"><span class="catalogue-pdf-status" role="status"></span> <a class="catalogue-pdf-download" download="TLH-Master-Wine-List.pdf" hidden></a></p>';
   main.before(catalogueToolbar);
+  catalogueToolbar.querySelector('[data-action="pdf"]').onclick=generateCataloguePdf;
   catalogueToolbar.querySelector('[data-action="theme"]').onclick=guestTheme.open;
   catalogueToolbar.querySelector('[data-action="layout"]').onclick=guestLayout.open;
   catalogueDialog=document.createElement('dialog');
