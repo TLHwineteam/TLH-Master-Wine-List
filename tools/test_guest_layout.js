@@ -94,6 +94,55 @@ window.runGuestLayoutTests=async()=>{
     button('remove','c10').click();button('publish').click();await flush();
     assert(guestLayout.guestCategories().some(category=>category.id==='c10'),'A removed category can be restored');
     button('reset').click();button('publish').click();await flush();
+    button('edit','c0').click();
+    const featureField=name=>dialog.querySelector(`[data-feature="${name}"]`);
+    featureField('v').value='2022';featureField('name').value='Featured Browser Test';
+    featureField('nameZh').value='測試每月精選';
+    featureField('note').value='First paragraph.\n\nSecond paragraph.\n\nThird paragraph stays.';
+    featureField('noteZh').value='第一段。\n\n第二段。\n\n第三段。';
+    const input=dialog.querySelector('[data-feature-photo]'),transfer=new DataTransfer();
+    const photo=await fetch('../images/cos1982-magnum.png').then(response=>response.blob());
+    transfer.items.add(new File([photo],'bottle.png',{type:'image/png'}));input.files=transfer.files;
+    await input.onchange();
+    assert(dialog.querySelector('.guest-layout-photo').src.startsWith('data:image/jpeg;base64,'),'Uploaded bottle image is compressed and previewed');
+    button('done').click();button('publish').click();await flush();
+    const featureItem=guestLayout.guestCategories().find(category=>category.id==='c0').sections[0].items[0];
+    assert(featureItem.name==='Featured Browser Test'&&featureItem.note.includes('Third paragraph')&&featureItem.noteZh.includes('第三段')&&featureItem.image.startsWith('data:image/jpeg;base64,'),
+      'The published monthly feature retains its photo and all bilingual paragraphs');
+    current='c0';render();
+    assert(main.querySelector('.wotm-feature img')?.src===featureItem.image&&main.querySelector('.wotm-copy').textContent.includes('Third paragraph'),
+      'The guest feature renders the saved photo and introduction');
+
+    const original=guestLayout.guestCategories().find(category=>category.id==='c7');
+    const sectionIndex=original.sections.findIndex(section=>section.items.filter(item=>item.price).length>=4);
+    const highlighted=original.sections[sectionIndex].items.filter(item=>item.price);
+    button('edit','c7').click();
+    const section=()=>dialog.querySelector(`[data-showcase-section="${sectionIndex}"]`);
+    const row=(i,action)=>section().querySelector(`[data-showcase-row="${i}"] [data-layout="listing-${action}"]`);
+    assert(section().querySelectorAll('[data-showcase-row]').length===highlighted.length,'Highlight editor opens with every listing in its section');
+    row(0,'remove').click();row(0,'down').click();
+    const chooseSource=(action,key)=>{
+      action.click();
+      const field=dialog.querySelector('[data-showcase-source]');
+      field.value=key;
+      assert(field.value===key,'A source listing is selectable');
+      [...dialog.querySelectorAll('[data-showcase-price]')].forEach(input=>{input.value='$123,456';});
+      button('listing-apply').click();
+    };
+    chooseSource(row(1,'replace'),originalKey);
+    chooseSource(section().querySelector('[data-layout="listing-add"]'),catalogueEntryKey(highlighted[1],original,original.sections[sectionIndex]));
+    button('done').click();
+    assert(guestLayout.guestCategories().find(category=>category.id==='c7').sections[sectionIndex].items[0].name===highlighted[0].name,
+      'The highlight changes remain staged until published');
+    button('publish').click();await flush();
+    const publishedHighlights=guestLayout.guestCategories().find(category=>category.id==='c7').sections[sectionIndex].items;
+    assert(publishedHighlights[0].name===highlighted[2].name&&publishedHighlights[1].layoutSourceKey===originalKey&&
+      publishedHighlights[1].price==='$123,456'&&publishedHighlights.at(-1).name===highlighted[1].name,
+      'Removal, reorder, replacement and add publish with a placement-only price');
+    assert(guestLayout.guestCategories().find(category=>category.id==='c23').sections[0].items.some(item=>item.name===wine.name&&item.price===wine.price),
+      'The master-list item remains at its original price');
+    window.featuredLayoutPdfFixture=guestLayout.guestCategories();
+    button('reset').click();button('publish').click();await flush();
     for(const id of ids(dialog,'li','category').slice(1))button('visibility',id).click();
     assert(button('visibility','c0').disabled,'The last visible category cannot be hidden');
     button('close').click();lockStaffMode();

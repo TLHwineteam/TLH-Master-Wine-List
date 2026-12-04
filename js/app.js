@@ -102,6 +102,16 @@ function updateNavigationToggle(){
 navToggle.addEventListener('click',()=>{navigationHidden=!navigationHidden;localStorage.setItem(NAVIGATION_HIDDEN_STORAGE_KEY,String(navigationHidden));updateNavigationToggle();});
 let lang=localStorage.getItem('wineListLanguage')==='zh'?'zh':'en';
 const searchCapsule=q.closest('.search-capsule');
+const compactSearch=matchMedia('(max-width:600px), (max-height:500px) and (any-pointer:coarse)');
+function updateSearchLabel(){
+  const hint=ui().search;
+  q.placeholder=searchCapsule.dataset.label=compactSearch.matches?catalogueText('Search Wines','搜尋酒款'):hint;
+  q.setAttribute('aria-label',hint);
+  q.title=hint;
+}
+compactSearch.addEventListener('change',updateSearchLabel);
+  q.addEventListener('focus',()=>{q.placeholder=ui().search;});
+  q.addEventListener('blur',updateSearchLabel);
 const pick=(obj,key)=>lang==='zh'&&obj&&obj[key+'Zh']?obj[key+'Zh']:(obj?.[key]??'');
 const categoryTitle=category=>lang!=='zh'&&category.id==='c2'&&!category.layoutRenamed?'Wine By The Glass':pick(category,'title');
 const ui=()=>lang==='zh'?{brand:'天龍軒',search:'搜尋酒款（按酒莊、年份或產區）',selections:'款精選',updated:'更新於',featured:'重點推介',heroTitle:'每月精選佳釀',heroSub:'精選珍稀佳釀，細味酒莊與年份故事',legal:'所有價格均以港幣計算，另收加一服務費。售價超過港幣10,000元的酒款均按現況出售，開瓶後恕不退換。',legalGeneral:'所有價格均以港幣計算，另收加一服務費。所有酒款均經品質檢查。售價超過港幣10,000元的酒款均按現況出售，開瓶後恕不退換。',noFeature:'暫未有精選酒款。'}:{brand:'Tin Lung Heen',search:'Search Wines (by producer, vintage or region)',selections:'selections',updated:'Updated',featured:'Featured selection',heroTitle:'Wine of the Month',heroSub:'A rare bottle selected for a closer look',legal:'All prices are in HK$ and subject to 10% service charge. Wines priced over HK$10,000 are sold "AS-IS"; no return or refund after the wine is opened.',legalGeneral:'All prices are in HK$ and subject to 10% service charge. All wines are inspected for quality. Wines priced over HK$10,000 are sold "AS-IS"; no return or refund after the wine is opened.',noFeature:'No featured wine found.'};
@@ -188,7 +198,7 @@ function updateLanguageUI(){
   langToggle.innerHTML=
     lang==='zh'
       ? '<span class="active">繁</span><span>/</span><span>EN</span>'
-      : '<span>繁</span><span>/</span><span class="active">EN</span>';langToggle.setAttribute('aria-label',lang==='zh'?'切換至英文':'Switch to Traditional Chinese');document.documentElement.lang=lang==='zh'?'zh-Hant-HK':'en-GB';brandName.textContent=ui().brand;guestWineListTitle.textContent=wineListTitle.textContent=catalogueText('Master Wine List','葡萄酒及飲料全單');q.placeholder=searchCapsule.dataset.label=ui().search;q.setAttribute('aria-label',q.placeholder);updateReadingSize();updateNavigationToggle();updateFullscreenUI();}
+      : '<span>繁</span><span>/</span><span class="active">EN</span>';langToggle.setAttribute('aria-label',lang==='zh'?'切換至英文':'Switch to Traditional Chinese');document.documentElement.lang=lang==='zh'?'zh-Hant-HK':'en-GB';brandName.textContent=ui().brand;guestWineListTitle.textContent=wineListTitle.textContent=catalogueText('Master Wine List','葡萄酒及飲料全單');updateSearchLabel();updateReadingSize();updateNavigationToggle();updateFullscreenUI();}
 langToggle.onclick=()=>{lang=lang==='zh'?'en':'zh';localStorage.setItem('wineListLanguage',lang);updateLanguageUI();updateStaffUI();navR();render();};updateLanguageUI();
 const STAFF_SESSION_MS=8*60*60*1000;
 const STAFF_NAMES=new Map([['benson','Benson'],['marco','Marco'],['jin','Jin']]);
@@ -475,13 +485,23 @@ function wineType(sectionName,categoryTitle,x){const text=(sectionName+' '+categ
 function typeIcon(type){return{sparkling:'✦',white:'●',red:'●',rose:'●',dessert:'◆',other:'○'}[type]||'○';}
 function findWineLocation(key){for(const category of pageCategories()){for(const section of category.sections){const item=section.items.find(x=>!x.catalogueHidden&&wineKey(x)===key);if(item)return{category,section,item};}}return null;}
 function isByTheGlass(price){return /\bglass\b/i.test(String(price||''));}
-function servingChoices(x){if(x.categoryId==='c0')return[{id:'bottle',label:'Bottle (1.5L)'},{id:'glass',label:'Glass (100ml)'},{id:'carafe',label:'Carafe (375ml)'}];if(x.byGlass)return[{id:'bottle',label:lang==='zh'?'原瓶':'Bottle'},{id:'glass',label:lang==='zh'?'杯裝':'Glass'}];return[];}
+function featuredServingChoices(price){
+  return ['bottle','glass','carafe'].flatMap(id=>{
+    const line=String(price||'').split('·').find(value=>new RegExp(`^\\s*${id}\\b`,'i').test(value));
+    return line?[{id,label:line.split(/\s*(?:HK)?\$/)[0].trim()}]:[];
+  });
+}
+function servingChoices(x){if(x.categoryId==='c0')return x.featuredServings||[];if(x.byGlass)return[{id:'bottle',label:lang==='zh'?'原瓶':'Bottle'},{id:'glass',label:lang==='zh'?'杯裝':'Glass'}];return[];}
 function serviceControlsHtml(x,index){const choices=servingChoices(x);if(!choices.length)return'';const formats=`<div class="format-controls">${choices.map(choice=>`<button type="button" class="format-btn ${x.format===choice.id?'active':''}" data-index="${index}" data-format="${choice.id}">${choice.label}</button>`).join('')}</div>`;if(x.format!=='glass')return `<div class="service-controls">${formats}</div>`;const seats=Array.from({length:6},(_,i)=>`<button type="button" class="seat-btn ${x.seats.includes(i+1)?'active':''}" data-index="${index}" data-seat="${i+1}">S${i+1}</button>`).join('');return `<div class="service-controls">${formats}<div class="glass-controls"><div class="glass-quantity"><button type="button" class="glass-step" data-index="${index}" data-step="-1" aria-label="Decrease glasses">−</button><span>${x.glasses} ${x.glasses===1?(lang==='zh'?'杯':'glass'):(lang==='zh'?'杯':'glasses')}</span><button type="button" class="glass-step" data-index="${index}" data-step="1" aria-label="Increase glasses">+</button></div><div class="seat-controls-wrapper"><span class="seat-label">${lang==='zh'?'內部使用':'For Internal Use'}</span><div class="seat-controls" aria-label="Seat codes">${seats}</div></div></div></div>`;}
 function markedEntryHtml(x,index){return `<div class="marker-row" data-key="${esc(x.key)}"><div class="marker-row-main"><button type="button" class="marker-jump" data-index="${index}" title="${lang==='zh'?'前往此酒':'Jump to this wine'}"><span class="wine-type type-${esc(x.type)}" aria-hidden="true">${typeIcon(x.type)}</span><span class="marker-status-label">${esc(markerText(x))}</span></button><button type="button" class="marker-remove" data-index="${index}" aria-label="${lang==='zh'?'移除此酒':'Remove this wine'}">×</button></div>${serviceControlsHtml(x,index)}</div>`;}
 function updateMarkerUI(){const has=markedWines.length>0;document.querySelector('.status').classList.toggle('has-marker',has);markerStatus.hidden=!has;if(has){markerStatus.innerHTML=`<div class="marker-toolbar"><b>${lang==='zh'?'已選酒款':'Selected wine'}</b><button type="button" class="marker-clear-all">${lang==='zh'?'清除':'Clear'}</button></div><div class="marker-list">${markedWines.map(markedEntryHtml).join('')}</div>`;markerStatus.querySelector('.marker-clear-all').onclick=()=>{markedWines=[];updateMarkerUI();};markerStatus.querySelectorAll('.marker-remove').forEach(btn=>btn.onclick=e=>{e.stopPropagation();markedWines.splice(Number(btn.dataset.index),1);updateMarkerUI();});markerStatus.querySelectorAll('.marker-jump').forEach(btn=>btn.onclick=()=>jumpToMarked(Number(btn.dataset.index)));markerStatus.querySelectorAll('.format-btn').forEach(btn=>btn.onclick=e=>{e.stopPropagation();const x=markedWines[Number(btn.dataset.index)];if(!x)return;x.format=btn.dataset.format;updateMarkerUI();});markerStatus.querySelectorAll('.glass-step').forEach(btn=>btn.onclick=e=>{e.stopPropagation();const x=markedWines[Number(btn.dataset.index)];if(!x)return;x.glasses=Math.max(1,Math.min(5,x.glasses+Number(btn.dataset.step)));if(x.seats.length>x.glasses){x.seats=x.seats.slice(0,x.glasses);}updateMarkerUI();});markerStatus.querySelectorAll('.seat-btn').forEach(btn=>btn.onclick=e=>{e.stopPropagation();const x=markedWines[Number(btn.dataset.index)],seat=Number(btn.dataset.seat);if(!x)return;x.seats=x.seats.includes(seat)?x.seats.filter(n=>n!==seat):(x.seats.length<x.glasses?[...x.seats,seat].sort((a,b)=>a-b):x.seats);updateMarkerUI();});}const keys=new Set(markedWines.map(x=>x.key));document.querySelectorAll('.wine,.wotm-feature').forEach(el=>el.classList.toggle('marked',keys.has(el.dataset.wineKey)));}
 function addMarkedWine(data){if(markedWines[0]?.key===data.key)return;markedWines=[data];updateMarkerUI();}
 function jumpToMarked(index){const selected=markedWines[index];if(!selected)return;current=selected.categoryId;openCat='';activeGroup=null;q.value='';pendingJumpKey=selected.key;navR();render();requestAnimationFrame(()=>requestAnimationFrame(()=>{const target=[...document.querySelectorAll('.wine,.wotm-feature')].find(el=>el.dataset.wineKey===pendingJumpKey);if(target){target.classList.add('jump-pulse');target.scrollIntoView({behavior:'smooth',block:'center'});setTimeout(()=>target.classList.remove('jump-pulse'),1600);}pendingJumpKey='';}));}
-function markedWineData(element){return{key:element.dataset.wineKey,v:element.dataset.v,name:element.dataset.name,price:element.dataset.price,type:element.dataset.type,categoryId:element.dataset.category,byGlass:isByTheGlass(element.dataset.price),format:'bottle',glasses:1,seats:[]};}
+function markedWineData(element){
+  const {wineKey:key,v,name,price,type,category:categoryId,featurePrice}=element.dataset;
+  const featuredServings=featuredServingChoices(featurePrice);
+  return {key,v,name,price,type,categoryId,featuredServings,byGlass:isByTheGlass(price),format:featuredServings[0]?.id||'bottle',glasses:1,seats:[]};
+}
 function bindWineSelection(){
   main.querySelectorAll('.wine,.wotm-feature').forEach(entry=>{
     const selectWine=()=>{addMarkedWine(markedWineData(entry));};
@@ -1090,7 +1110,7 @@ function catalogueEntryKey(item,category,section){
   return item.layoutSourceKey||(catalogue?catalogue.key(category,section,item):'');
 }
 function catalogueActionHtml(item,category,section){
-  if(!staffUnlocked()||!catalogue)return '';
+  if(!staffUnlocked()||!catalogue||item.layoutFeature||item.layoutHighlight)return '';
   return `<div class="catalogue-entry-controls">${item.catalogueHidden?`<span class="catalogue-hidden-label">${catalogueText('Hidden from customers','已對顧客隱藏')}</span>`:''}<button type="button" class="catalogue-manage" data-catalogue-key="${esc(catalogueEntryKey(item,category,section))}">${catalogueText('Manage item','管理酒款')}</button></div>`;
 }
 let cataloguePdfJob=null;
@@ -1126,7 +1146,7 @@ async function generateCataloguePdf(){
     // Keep the PDF's category order and master-index boundary, even if a category is hidden.
     const categories=source.map(category=>visible.get(category.id)||{...category,sections:[]});
     status.textContent=catalogueText('Generating the print-ready PDF. Keep this page open…','正在生成列印版 PDF，請保持此頁開啟……');
-    worker=new Worker(new URL('js/pdf-worker.js?v=4',document.baseURI));
+    worker=new Worker(new URL('js/pdf-worker.js?v=5',document.baseURI));
     const pdf=await new Promise((resolve,reject)=>{
       signal.addEventListener('abort',()=>reject(new DOMException('PDF generation cancelled.','AbortError')),{once:true});
       worker.onmessage=({data})=>data.error?reject(new Error(data.error)):resolve(data.pdf);
@@ -1447,8 +1467,8 @@ function featureNote(note){
 function featureCard(x,category,section){
   const key=wineKey(x),sold=Boolean(x.catalogueHidden),name=pick(x,'name'),price=pick(x,'price');
   const displayName=lang==='zh'&&x.nameZh?`<span class="primary-name">${esc(x.nameZh)}</span><span class="english-name">${esc(x.name)}</span>`:esc(name);
-  const image=x.image?`<div class="feature-media"><img src="${esc(x.image)}" alt="${esc(lang==='zh'?(x.imageAltZh||x.imageAlt||pick(x,'name')):(x.imageAlt||x.name))}" loading="eager" onerror="this.closest('.feature-media').classList.add('image-error');this.remove()"><div class="feature-image-fallback">1982<br>Château Cos d’Estournel</div></div>`:'';
-  return `<section class="wotm-feature ${sold?'sold-out':''}" data-wine-key="${esc(key)}" data-category="${esc(category.id)}" data-type="${esc(wineType(section.name,category.title,x))}" data-v="${esc(x.v)}" data-name="${esc(name)}" data-price="${esc(price)}" tabindex="0" role="button" aria-label="${esc(lang==='zh'?'連按兩次以標記此酒':'Double-tap to select this wine')}">
+  const image=x.image?`<div class="feature-media"><img src="${esc(x.image)}" alt="${esc(lang==='zh'?(x.imageAltZh||x.imageAlt||name):(x.imageAlt||x.name))}" loading="eager" onerror="this.closest('.feature-media').classList.add('image-error');this.remove()"><div class="feature-image-fallback">${esc(x.v)}<br>${esc(name)}</div></div>`:'';
+  return `<section class="wotm-feature ${sold?'sold-out':''}" data-wine-key="${esc(key)}" data-category="${esc(category.id)}" data-type="${esc(wineType(section.name,category.title,x))}" data-v="${esc(x.v)}" data-name="${esc(name)}" data-price="${esc(price)}" data-feature-price="${esc(x.price)}" tabindex="0" role="button" aria-label="${esc(lang==='zh'?'連按兩次以標記此酒':'Double-tap to select this wine')}">
     <div class="wotm-ribbon">${esc(ui().featured)}</div>
     <div class="wotm-grid">
       ${image}

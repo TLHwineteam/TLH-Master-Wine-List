@@ -4,6 +4,7 @@
 from __future__ import annotations
 
 import argparse
+import base64
 import json
 import os
 import re
@@ -12,6 +13,7 @@ import unicodedata
 from dataclasses import dataclass
 from datetime import datetime, timedelta, timezone
 from functools import partial
+from io import BytesIO
 from itertools import accumulate
 from pathlib import Path
 from typing import Any
@@ -29,6 +31,7 @@ from reportlab.platypus import (
     Flowable,
     Frame,
     Image,
+    KeepInFrame,
     NextPageTemplate,
     PageBreak,
     PageTemplate,
@@ -783,8 +786,7 @@ def resolve_asset(asset_root: Path, asset: str | None) -> Path | None:
 def feature_copy_paragraphs(item: dict[str, Any], language: str) -> list[str]:
     suffix = "Zh" if language == "zh" else ""
     note = str(item.get(f"note{suffix}") or item.get(f"name{suffix}") or item["name"])
-    parts = paragraphs(note)[:2]
-    return parts + [""] * (2 - len(parts))
+    return paragraphs(note)
 
 
 def split_price(price: str) -> list[str]:
@@ -866,9 +868,11 @@ def add_feature_page(
     story.append(heading)
     story.append(Paragraph(escape(title_zh), styles["cover_chinese"]))
 
-    image_path = resolve_asset(asset_root, item.get("image"))
-    if image_path:
-        image = Image(str(image_path))
+    photo = item.get("image") or ""
+    embedded = re.fullmatch(r"data:image/jpeg;base64,([A-Za-z0-9+/]+={0,2})", photo)
+    image_path = resolve_asset(asset_root, photo) if not embedded else None
+    if embedded or image_path:
+        image = Image(BytesIO(base64.b64decode(embedded[1], validate=True)) if embedded else str(image_path))
         max_width, max_height = 5.25 * cm, 6.15 * cm
         scale = min(max_width / image.imageWidth, max_height / image.imageHeight)
         image.drawWidth = image.imageWidth * scale
@@ -900,13 +904,16 @@ def add_feature_page(
 
     english_copy = feature_copy_paragraphs(item, "en")
     chinese_copy = feature_copy_paragraphs(item, "zh")
+    row_count = max(len(english_copy), len(chinese_copy))
+    english_copy += [""] * (row_count - len(english_copy))
+    chinese_copy += [""] * (row_count - len(chinese_copy))
     copy_table = Table(
         [
             [
                 Paragraph(escape(english_copy[index]), styles["feature_copy"]),
                 Paragraph(escape(chinese_copy[index]), styles["feature_copy_zh"]),
             ]
-            for index in range(2)
+            for index in range(row_count)
         ],
         colWidths=[CATALOGUE_WIDTH / 2] * 2,
         hAlign="CENTER",
@@ -922,9 +929,15 @@ def add_feature_page(
             ]
         )
     )
-    story.extend([copy_table, Spacer(1, 0.7 * cm)])
     price_lines = "<br/>".join(escape(line) for line in split_price(item["price"]))
-    story.append(Paragraph(price_lines, styles["price"]))
+    detail = [copy_table, Spacer(1, 0.7 * cm), Paragraph(price_lines, styles["price"])]
+    if item.get("layoutFeature"):
+        chinese_prices = item.get("priceZh")
+        if chinese_prices and chinese_prices != item["price"]:
+            detail.append(Paragraph("<br/>".join(escape(line) for line in split_price(chinese_prices)), styles["feature_copy_zh"]))
+        story.append(KeepInFrame(CATALOGUE_WIDTH, 13 * cm, detail, mode="shrink"))
+    else:
+        story.extend(detail)
 
 
 def wine_name_cell(item: dict[str, Any], styles: dict[str, ParagraphStyle]) -> list[Any]:

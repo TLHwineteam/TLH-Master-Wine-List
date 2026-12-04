@@ -12,7 +12,7 @@ async function bytes(url,options){
 self.onmessage=async({data:{categories}})=>{
   try{
     const wheelRequest=bytes(reportlab,{integrity:reportlabIntegrity});
-    const assets=Promise.all(['tools/generate_wine_list_pdf.py?v=4','fonts/noto-serif-tc/Regular.ttf',
+    const assets=Promise.all(['tools/generate_wine_list_pdf.py?v=5','fonts/noto-serif-tc/Regular.ttf',
       'images/tin-lung-heen-logo.png'].map(path=>bytes('../'+path)));
     const startRuntime=async()=>{
       importScripts(runtime+'pyodide.js');
@@ -40,7 +40,7 @@ feature = pdf.first_feature(data)
     const image=python.runPython("feature.get('image', '') if feature else ''");
     if(typeof image==='string'&&/^images\/[a-z0-9][a-z0-9_.-]*\.(png|jpe?g|webp)$/i.test(image)){
       fs.writeFile('/pdf/'+image,await bytes('../'+image));
-    }else if(image){
+    }else if(image&&!/^data:image\/jpeg;base64,[A-Za-z0-9+/]+={0,2}$/.test(image)){
       python.runPython("feature.pop('image', None)");
     }
     python.runPython(`

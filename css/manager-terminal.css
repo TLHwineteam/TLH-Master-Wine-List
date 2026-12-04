@@ -155,19 +155,27 @@ html[lang="zh-Hant-HK"].manager-mode .sidebar-identity::after{content:"> 職員�
 .guest-layout-list{padding-inline:2.1em 4px;margin-block:10px 14px;max-height:40dvh;overflow:auto;overscroll-behavior:contain}
 .guest-layout-list li{padding:7px 0;border-bottom:1px dashed var(--line)}
 .guest-layout-list li::marker{color:var(--muted);font-size:.8em}
+.guest-layout-editor textarea{box-sizing:border-box;resize:vertical}
+.guest-layout-photo{display:block;width:auto;max-width:100%;max-height:150px;object-fit:contain}
+.guest-layout-photo[hidden],.guest-showcase-picker[hidden]{display:none}
+.guest-showcase section{margin-block:16px}
+.guest-showcase ol{padding-inline-start:24px}
+.guest-showcase li{padding-block:8px;border-bottom:1px dashed var(--line)}
+.guest-showcase li small{display:block}
+.guest-showcase-picker{padding:10px;border:1px solid var(--line)}
 .guest-layout-name{overflow-wrap:anywhere}
 .guest-layout-name small{display:block;color:var(--muted);margin-top:3px}
 .guest-layout-controls{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
 .guest-layout-controls button{min-width:44px}
 .guest-layout-editor label{display:block;margin:10px 0}
-.guest-layout-editor :is(input,select){
+.guest-layout-editor :is(input,select,textarea){
   display:block;width:100%;max-width:100%;margin-top:4px;padding:8px;
   border:1px solid var(--terminal-highlight);border-radius:4px;
   background:var(--terminal-raised);color:var(--ink);font:inherit;font-size:16px;
 }
 .guest-layout-editor button{margin:4px 4px 4px 0}
 .guest-layout-status:empty{display:none}
-@media(max-width:600px){
+@media(max-width:600px), (max-height:500px) and (any-pointer:coarse){
   .manager-mode .status{padding-block:3px}
   .manager-mode .status .lang-toggle{min-width:54px}
   .manager-mode .status .staff-mode-btn.unlocked{min-width:56px}
