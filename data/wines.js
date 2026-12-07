@@ -1,4 +1,4 @@
-window.WINE_DATA_UPDATED_AT = "2026-12-03T02:09:06+08:00";
+window.WINE_DATA_UPDATED_AT = "2026-12-08T01:10:46+08:00";
 window.WINE_DATA = [
   {
     "id": "c0",
@@ -181,10 +181,10 @@ window.WINE_DATA = [
           {
             "v": "2018",
             "name": "Wiston Estate, Blanc de Noirs Brut, West Sussex, England",
-            "price": "Glass $348 · Bottle $1,800",
+            "price": "Glass $288 · Bottle $1,580",
             "section": "Grower Sparkling",
             "nameZh": "威斯頓酒莊，黑中白氣泡酒，西薩塞克斯，英格蘭",
-            "priceZh": "杯裝 $348 · 原瓶 $1,800"
+            "priceZh": "杯裝 $288 · 原瓶 $1,580"
           }
         ]
       },
@@ -202,19 +202,19 @@ window.WINE_DATA = [
           },
           {
             "v": "2024",
-            "name": "Cabernet Franc, \"Yihu Mystic Franc Blanc\", Mystic Island Winery, Shandong, China",
-            "price": "Glass $180 · Bottle $880",
-            "section": "White",
-            "nameZh": "仙島酒莊，「逸湖品麗珠白」品麗珠白葡萄酒，山東，中國",
-            "priceZh": "杯裝 $180 · 原瓶 $880"
-          },
-          {
-            "v": "2024",
             "name": "Garganega, Soave Classico, Gini Winery, Veneto, Italy",
             "price": "Glass $200 · Bottle $980",
             "section": "White",
             "nameZh": "吉尼酒莊，經典索阿韋加爾加內加白葡萄酒，威尼托，意大利",
             "priceZh": "杯裝 $200 · 原瓶 $980"
+          },
+          {
+            "v": "2025",
+            "name": "Sauvignon Blanc, \"Bull Paddock Vineyard\", Rapaura Springs, Marlborough, New Zealand",
+            "price": "Glass $220 · Bottle $1,080",
+            "section": "White",
+            "nameZh": "拉帕拉泉酒莊，「公牛牧場園」長相思白葡萄酒，馬爾堡，紐西蘭",
+            "priceZh": "杯裝 $220 · 原瓶 $1,080"
           },
           {
             "v": "2023",
@@ -338,12 +338,12 @@ window.WINE_DATA = [
             "priceZh": "杯裝 $210 · 原瓶 $1,050"
           },
           {
-            "v": "2016",
-            "name": "Muscat, \"Colvine Sweet Muscat\", Puchang, Xinjiang, China",
-            "price": "Glass $298 · Bottle $1,480",
+            "v": "2024",
+            "name": "Vidal Icewine, \"Baima Snow Mountain\", Petit Mont, Yunnan, China",
+            "price": "Glass $220 · Bottle $1,080",
             "section": "Dessert",
-            "nameZh": "蒲昌酒莊，「丁香」麝香甜葡萄酒，新疆，中國",
-            "priceZh": "杯裝 $298 · 原瓶 $1,480"
+            "nameZh": "小山酒莊，「白馬雪山」威代爾冰酒，雲南，中國",
+            "priceZh": "杯裝 $220 · 原瓶 $1,080"
           }
         ]
       },
@@ -388,6 +388,14 @@ window.WINE_DATA = [
             "section": "Alcohol-removed Wine",
             "nameZh": "皮耶夏凡，「零酒精」梅洛，朗格多克，法國",
             "priceZh": "杯裝 $130 · 原瓶 $600"
+          },
+          {
+            "v": "NV",
+            "name": "Pierre Chavin, Pierre Zéro Sparkling Muscat, France",
+            "price": "Glass $150 · Bottle $600",
+            "section": "Alcohol-removed Wine",
+            "nameZh": "皮耶夏凡，「零酒精」麝香氣泡酒，法國",
+            "priceZh": "杯裝 $150 · 原瓶 $600"
           }
         ]
       }
@@ -1478,23 +1486,9 @@ window.WINE_DATA = [
             "nameZh": "唐培里儂年份香檳，香檳區，法國"
           },
           {
-            "v": "2015",
-            "name": "Dom Pérignon, Champagne, France",
-            "price": "$3,490",
-            "section": "Dom Pérignon",
-            "nameZh": "唐培里儂年份香檳，香檳區，法國"
-          },
-          {
             "v": "2013",
             "name": "Dom Pérignon, Champagne, France",
             "price": "$3,690",
-            "section": "Dom Pérignon",
-            "nameZh": "唐培里儂年份香檳，香檳區，法國"
-          },
-          {
-            "v": "2012",
-            "name": "Dom Pérignon, Champagne, France",
-            "price": "$4,080",
             "section": "Dom Pérignon",
             "nameZh": "唐培里儂年份香檳，香檳區，法國"
           },
@@ -2058,7 +2052,7 @@ window.WINE_DATA = [
           {
             "v": "2018",
             "name": "Wiston Estate Blanc de Noirs Brut, West Sussex, England",
-            "price": "$1,800",
+            "price": "$1,580",
             "section": "Sparkling Wine",
             "nameZh": "威斯頓酒莊，黑中白氣泡酒，西薩塞克斯，英格蘭"
           },
@@ -2258,7 +2252,7 @@ window.WINE_DATA = [
           {
             "v": "2018",
             "name": "Wiston Estate Blanc de Noirs Brut, West Sussex, England",
-            "price": "$1,800",
+            "price": "$1,580",
             "section": "Sparkling Wine",
             "nameZh": "威斯頓酒莊，黑中白氣泡酒，西薩塞克斯，英格蘭"
           }
@@ -2412,6 +2406,19 @@ window.WINE_DATA = [
         "nameZh": "夏布利"
       },
       {
+        "name": "Bourgogne Blanc",
+        "nameZh": "勃艮第白葡萄酒",
+        "items": [
+          {
+            "v": "2024",
+            "name": "Bourgogne Blanc, Domaine Jean-Marc Vincent, Burgundy, France",
+            "price": "$1,080",
+            "section": "Bourgogne Blanc",
+            "nameZh": "讓－馬克・文森酒莊，勃艮第白葡萄酒，法國"
+          }
+        ]
+      },
+      {
         "name": "Cote de Nuits",
         "items": [
           {
@@ -2420,6 +2427,13 @@ window.WINE_DATA = [
             "price": "$1,380",
             "section": "Cote de Nuits",
             "nameZh": "米歇爾・格羅酒莊，Fontaine St Martin 獨佔園勃艮第白酒，夜丘，法國"
+          },
+          {
+            "v": "2016",
+            "name": "Vin de France, Les Ponts Blanc, Recrue des Sens (Yann Durieux), France",
+            "price": "$2,080",
+            "section": "Cote de Nuits",
+            "nameZh": "揚・迪里厄，Recrue des Sens「Les Ponts」白葡萄酒，法國"
           }
         ],
         "nameZh": "夜丘"
@@ -2447,6 +2461,13 @@ window.WINE_DATA = [
             "price": "$1,880",
             "section": "Cote de Beaune",
             "nameZh": "阿涅絲・帕凱酒莊，「耐心」奧克塞－迪雷斯白葡萄酒，勃艮第，法國"
+          },
+          {
+            "v": "2023",
+            "name": "Santenay 1er Cru Beaurepaire Blanc, Domaine Jean-Marc Vincent, Burgundy, France",
+            "price": "$2,480",
+            "section": "Cote de Beaune",
+            "nameZh": "讓－馬克・文森酒莊，桑特奈博雷佩爾一級園白葡萄酒，博恩丘，勃艮第，法國"
           }
         ],
         "nameZh": "博恩丘"
@@ -2590,13 +2611,6 @@ window.WINE_DATA = [
             "price": "$3,380",
             "section": "Chassagne-Montrachet",
             "nameZh": "布魯諾・柯林酒莊，莫爾若一級園夏山－蒙哈榭白葡萄酒，莎當妮，博恩丘，法國"
-          },
-          {
-            "v": "2022",
-            "name": "Chassagne-Montrachet, Olivier Leflaive, Burgundy, France",
-            "price": "$2,280",
-            "section": "Chassagne-Montrachet",
-            "nameZh": "奧利維・勒弗萊夫酒莊，夏山－蒙哈榭白葡萄酒，勃艮第，法國"
           }
         ],
         "nameZh": "夏山－蒙哈榭"
@@ -2657,13 +2671,6 @@ window.WINE_DATA = [
             "price": "$4,880",
             "section": "Loire Valley",
             "nameZh": "迪迪耶・達格諾酒莊，「Silex」普伊－富美，長相思，羅亞爾河谷，法國"
-          },
-          {
-            "v": "2020",
-            "name": "Vouvray, Le Mont Sec, Domaine Huet, Loire Valley, France",
-            "price": "$1,075",
-            "section": "Loire Valley",
-            "nameZh": "于埃酒莊，Le Mont Sec 沃夫雷乾白，白詩南，羅亞爾河谷，法國"
           },
           {
             "v": "2003",
@@ -2790,28 +2797,12 @@ window.WINE_DATA = [
       },
       {
         "name": "Liguria",
-        "items": [
-          {
-            "v": "2020",
-            "name": "Selvadolce 'VB1' (Orange Wine), Liguria, Italy",
-            "price": "$1,080",
-            "section": "Liguria",
-            "nameZh": "塞爾瓦多爾切酒莊，「VB1」橙酒，利古里亞，意大利"
-          }
-        ],
+        "items": [],
         "nameZh": "利古里亞"
       },
       {
         "name": "Umbria",
-        "items": [
-          {
-            "v": "2016",
-            "name": "Paolo Bea 'Arboreus', Umbria, Italy",
-            "price": "$1,880",
-            "section": "Umbria",
-            "nameZh": "保羅・貝亞酒莊，「Arboreus」橙酒，翁布里亞，意大利"
-          }
-        ],
+        "items": [],
         "nameZh": "翁布里亞"
       },
       {
@@ -3071,6 +3062,13 @@ window.WINE_DATA = [
             "price": "$1,280",
             "section": "Indigenous & Curiosities",
             "nameZh": "蒲昌酒莊，瑞卡茨特利白葡萄酒，新疆，中國"
+          },
+          {
+            "v": "2023",
+            "name": "Petit Manseng, Longting Sea Breeze Reserve, Shandong, China",
+            "price": "$1,380",
+            "section": "Indigenous & Curiosities",
+            "nameZh": "龍亭酒莊，「海風珍藏」小芒森白葡萄酒，山東，中國"
           }
         ]
       }
@@ -3181,11 +3179,18 @@ window.WINE_DATA = [
             "nameZh": "梅麗・愛德華茲酒莊，長相思，俄羅斯河谷，加州，美國"
           },
           {
-            "v": "2025",
+            "v": "2026",
             "name": "Cloudy Bay, Marlborough, New Zealand",
             "price": "$805",
             "section": "Sauvignon Blanc",
             "nameZh": "雲霧之灣酒莊，長相思，馬爾堡，紐西蘭"
+          },
+          {
+            "v": "2025",
+            "name": "Rapaura Springs, Bull Paddock Vineyard, Marlborough, New Zealand",
+            "price": "$1,080",
+            "section": "Sauvignon Blanc",
+            "nameZh": "拉帕拉泉酒莊，「公牛牧場園」長相思白葡萄酒，馬爾堡，紐西蘭"
           }
         ],
         "nameZh": "長相思"
@@ -4186,13 +4191,6 @@ window.WINE_DATA = [
       {
         "name": "Gevrey-Chambertin",
         "items": [
-          {
-            "v": "2021",
-            "name": "Gevrey-Chambertin, Les Crais, Nicolas Burguet, France",
-            "price": "$1,550",
-            "section": "Gevrey-Chambertin",
-            "nameZh": "尼古拉・布爾蓋酒莊，熱夫雷－香貝丹「Les Crais」紅葡萄酒，勃艮第，法國"
-          },
           {
             "v": "2022",
             "name": "Gevrey-Chambertin, Domaine Odoul-Coquard, France",
@@ -5835,13 +5833,6 @@ window.WINE_DATA = [
             "price": "$1,120",
             "section": "Indigenous & Curiosities",
             "nameZh": "時光機酒莊，馬瑟蘭，寧夏，中國"
-          },
-          {
-            "v": "2020",
-            "name": "Cabernet Gernischt, Xige Estate, \"Jade Dove Red\", Ningxia, China",
-            "price": "$1,600",
-            "section": "Indigenous & Curiosities",
-            "nameZh": "西鴿酒莊「玉鴿紅」蛇龍珠，寧夏，中國"
           }
         ]
       }
@@ -6293,6 +6284,13 @@ window.WINE_DATA = [
             "price": "$1,480",
             "section": "China",
             "nameZh": "蒲昌「Clovine」甜麝香葡萄酒，新疆，中國"
+          },
+          {
+            "v": "2024",
+            "name": "Petit Mont, Baima Snow Mountain Vidal Icewine, Yunnan, China",
+            "price": "$1,080",
+            "section": "China",
+            "nameZh": "小山酒莊，「白馬雪山」威代爾冰酒，雲南，中國"
           }
         ],
         "nameZh": "中國"

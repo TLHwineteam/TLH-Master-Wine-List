@@ -549,7 +549,7 @@ c7:[
  c14:[
   {name:'Alsace',nameZh:'阿爾薩斯',sections:['Alsace','Famille Hugel','Trimbach']},
   {name:'Bordeaux',nameZh:'波爾多',sections:['Bordeaux']},
-  {name:'Burgundy',nameZh:'勃艮第',sections:['Chablis','Cote de Nuits','Cote de Beaune','Cote de Beaune, Grand Cru','Meursault','Puligny Montrachet','Chassagne Montrachet','Maconnais']},
+  {name:'Burgundy',nameZh:'勃艮第',sections:['Chablis','Bourgogne Blanc','Cote de Nuits','Cote de Beaune','Cote de Beaune, Grand Cru','Meursault','Puligny Montrachet','Chassagne Montrachet','Maconnais']},
   {name:'Loire',nameZh:'羅亞爾河谷',sections:['Loire Valley']},
   {name:'Rhône',nameZh:'隆河谷',sections:['Rhone Valley']}
  ],
