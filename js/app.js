@@ -53,6 +53,63 @@ function countDistinctBottles(){
   return identities.size;
 }
 function bottleIdentity(item,category){return `${wineIdentity(item)}|${bottleFormat(item,category)}`;}
+function guestSearchText(value){
+  return String(value??'').normalize('NFKD').replace(/\p{M}/gu,'').toLowerCase()
+    .replace(/霞多麗/g,'莎當妮').replace(/[’‘']/g,'')
+    .replace(/(\d),(?=\d{3}\b)/g,'$1').replace(/[^\p{L}\p{N}]+/gu,' ').trim();
+}
+const guestWineAliases=new Map([
+  ['silver heights bloom ningxia china','silver heights bloom rose sparkling rice wine brut ningxia china'],
+  ['lou dumont cremant de bourgogne blanc de blancs france','lou dumont cremant de bourgogne blanc de blancs burgundy france'],
+  ['sauvignon blanc bull paddock vineyard rapaura springs marlborough new zealand','rapaura springs bull paddock vineyard marlborough new zealand'],
+  ['vidal icewine baima snow mountain petit mont yunnan china','petit mont baima snow mountain vidal icewine yunnan china'],
+  ['batard montrachet grand cru chateau de la maltroye 1 5l burgundy france','batard montrachet chateau de la maltroye france'],
+  ['batard montrachet chateau de la maltroye cote de beaune grand cru france','batard montrachet chateau de la maltroye france']
+]);
+function guestWineIdentity(item,category){
+  const name=guestSearchText(item.name);
+  const bottleSize=/\b(\d+(?:\.\d+)?)\s*(ml|l|liters)\b/i;
+  const explicitSize=String(item.name).match(bottleSize)||
+    String(item.price).split('·').find(line=>/^\s*(?:Bottle\b|\$|\d)/i.test(line)&&bottleSize.test(line))
+      ?.match(bottleSize);
+  const size=explicitSize?Number(explicitSize[1])*(explicitSize[2].toLowerCase()==='ml'?1:1000)+'ml':bottleFormat(item,category);
+  return JSON.stringify([guestWineAliases.get(name)||name,item.v||'',size]);
+}
+function guestCatalogue(categories){
+  const sparkling=categories.find(category=>category.id==='c26');
+  if(!sparkling)return categories;
+  const copies=new Set(sparkling.sections.flatMap(section=>section.items.filter(item=>!item.catalogueHidden)
+    .map(item=>JSON.stringify([guestWineIdentity(item,sparkling),item.price]))));
+  return categories.map(category=>category.id!=='c11'?category:{...category,sections:category.sections.flatMap(section=>{
+    if(section.name!=='Sparkling Wine')return [section];
+    const items=section.items.filter(item=>!copies.has(JSON.stringify([guestWineIdentity(item,category),item.price])));
+    return items.length?[{...section,items}]:[];
+  })});
+}
+function guestSearchRank(query,category,section,item){
+  const name=[item.name,item.nameZh].map(guestSearchText);
+  const fields=[...name,...[item.v,category.title,category.titleZh,section.name,section.nameZh,
+    item.price,item.priceZh,item.note,item.noteZh].map(guestSearchText)];
+  const words=query.split(' ');
+  const fieldWords=new Set(fields.join(' ').split(' '));
+  if(!words.every(word=>/\p{Script=Han}/u.test(word)?fields.some(field=>field.includes(word)):fieldWords.has(word))){
+    return 0;
+  }
+  if(name.includes(query))return 4;
+  if(name.some(value=>value.includes(query)))return 3;
+  if(words.every(word=>name.some(value=>value.includes(word))||word===guestSearchText(item.v)))return 2;
+  return 1;
+}
+function guestWineListings(categories){
+  const wines=new Map();
+  for(const category of categories)for(const section of category.sections)for(const item of section.items){
+    if(item.catalogueHidden)continue;
+    const key=guestWineIdentity(item,category);
+    if(!wines.has(key))wines.set(key,[]);
+    wines.get(key).push({item,category,section});
+  }
+  return wines;
+}
 let totalSelections=countDistinctBottles();
 function updatedDateText(){
   if(updateDateUnavailable)return lang==='zh'?'日期未能載入':'unavailable';
@@ -96,9 +153,33 @@ function updateNavigationToggle(){
   navToggle.title=label;
   navToggle.querySelector('span').textContent=hidden?'›':'‹';
   document.body.classList.toggle('navigation-hidden',hidden);
-  setPageTouchListeners(hidden);
+  setPageTouchListeners(hidden&&!usePortraitIndex());
   renderPageStrip();
 }
+const portraitTablet=matchMedia('(min-width:601px) and (max-width:1100px) and (orientation:portrait)');
+const portraitIndex=document.querySelector('#portrait-index');
+const indexBackdrop=document.querySelector('#index-backdrop');
+const indexClose=document.querySelector('#index-close');
+function usePortraitIndex(){return portraitTablet.matches&&!document.documentElement.classList.contains('manager-mode');}
+function setPortraitIndex(open,restoreFocus=false){
+  open=open&&usePortraitIndex();
+  document.body.classList.toggle('index-open',open);
+  portraitIndex.setAttribute('aria-expanded',String(open));
+  indexBackdrop.hidden=!open;
+  nav.closest('.side').inert=usePortraitIndex()&&!open;
+  document.querySelector('.shell').inert=open;
+  if(open){
+    const active=nav.querySelector('.navsub.active,.navcat.active')||nav.querySelector('.navcat');
+    active?.focus({preventScroll:true});
+    active?.scrollIntoView({block:'nearest'});
+  }else if(restoreFocus&&usePortraitIndex())portraitIndex.focus({preventScroll:true});
+}
+portraitIndex.onclick=()=>setPortraitIndex(!document.body.classList.contains('index-open'),true);
+indexBackdrop.onclick=indexClose.onclick=()=>setPortraitIndex(false,true);
+document.addEventListener('keydown',event=>{
+  if(event.key==='Escape'&&document.body.classList.contains('index-open'))setPortraitIndex(false,true);
+});
+portraitTablet.addEventListener('change',()=>{setPortraitIndex(false);updateNavigationToggle();});
 navToggle.addEventListener('click',()=>{navigationHidden=!navigationHidden;localStorage.setItem(NAVIGATION_HIDDEN_STORAGE_KEY,String(navigationHidden));updateNavigationToggle();});
 let lang=localStorage.getItem('wineListLanguage')==='zh'?'zh':'en';
 const searchCapsule=q.closest('.search-capsule');
@@ -254,7 +335,7 @@ function updateStaffUI(){
     if(!unlocked&&overviewDialog.open)overviewDialog.close();
     updateCatalogueUI();
     if(!unlocked&&catalogueDialog.open)catalogueDialog.close();
-    if(changed)refreshGuestLayout();
+    if(changed){setPortraitIndex(false);updateNavigationToggle();refreshGuestLayout();}
   }
 }
 async function lockStaffMode(){
@@ -358,6 +439,10 @@ window.addEventListener('focus',updateStaffUI);
 window.addEventListener('pageshow',updateStaffUI);
 document.addEventListener('visibilitychange',updateStaffUI);
 let markedWines=[];
+const guestSaved=new Set();
+const guestShortlist=document.querySelector('#guest-shortlist');
+const guestShortlistToggle=document.querySelector('#guest-shortlist-toggle');
+const guestShortlistLimit=3;
 let pendingJumpKey='';
 const markerStatus=document.createElement('div');markerStatus.className='marker-status';markerStatus.hidden=true;document.querySelector('.status').appendChild(markerStatus);
 function wineKey(x){return [x.v,x.name,x.price].join('|');}
@@ -484,25 +569,91 @@ function markerText(x){return (x.v?x.v+' · ':'')+x.name;}
 function wineType(sectionName,categoryTitle,x){const text=(sectionName+' '+categoryTitle+' '+(x.style||'')+' '+(x.name||'')).toLowerCase();if(/champagne|sparkling|prosecco|cava|franciacorta|sekt/.test(text))return'sparkling';if(/dessert|sauternes|barsac|tokaji|moscato|sweet|port|madeira|sherry/.test(text))return'dessert';if(/rosé|rose/.test(text))return'rose';if(/red|rouge|rosso|tinto|barolo|barbaresco|burgundy rouge/.test(text))return'red';if(/white|blanc|bianco|chablis|riesling|sauvignon|chardonnay/.test(text))return'white';return'other';}
 function typeIcon(type){return{sparkling:'✦',white:'●',red:'●',rose:'●',dessert:'◆',other:'○'}[type]||'○';}
 function findWineLocation(key){for(const category of pageCategories()){for(const section of category.sections){const item=section.items.find(x=>!x.catalogueHidden&&wineKey(x)===key);if(item)return{category,section,item};}}return null;}
-function isByTheGlass(price){return /\bglass\b/i.test(String(price||''));}
-function featuredServingChoices(price){
+function listedServingChoices(price){
   return ['bottle','glass','carafe'].flatMap(id=>{
-    const line=String(price||'').split('·').find(value=>new RegExp(`^\\s*${id}\\b`,'i').test(value));
-    return line?[{id,label:line.split(/\s*(?:HK)?\$/)[0].trim()}]:[];
+    const line=String(price||'').split('·').find(value=>new RegExp(`^\\s*${id}\\b`,'i').test(value)&&/\$\s*\d/.test(value));
+    if(!line)return [];
+    const label={bottle:['Bottle','原瓶'],glass:['Glass','杯裝'],carafe:['Carafe','醒酒瓶']}[id];
+    const size=line.match(/\([^)]*\)/)?.[0];
+    return [{id,label:catalogueText(...label)+(size?' '+size:'')}];
   });
 }
-function servingChoices(x){if(x.categoryId==='c0')return x.featuredServings||[];if(x.byGlass)return[{id:'bottle',label:lang==='zh'?'原瓶':'Bottle'},{id:'glass',label:lang==='zh'?'杯裝':'Glass'}];return[];}
+function servingChoices(x){return listedServingChoices(findWineLocation(x.key)?.item.price);}
 function serviceControlsHtml(x,index){const choices=servingChoices(x);if(!choices.length)return'';const formats=`<div class="format-controls">${choices.map(choice=>`<button type="button" class="format-btn ${x.format===choice.id?'active':''}" data-index="${index}" data-format="${choice.id}">${choice.label}</button>`).join('')}</div>`;if(x.format!=='glass')return `<div class="service-controls">${formats}</div>`;const seats=Array.from({length:6},(_,i)=>`<button type="button" class="seat-btn ${x.seats.includes(i+1)?'active':''}" data-index="${index}" data-seat="${i+1}">S${i+1}</button>`).join('');return `<div class="service-controls">${formats}<div class="glass-controls"><div class="glass-quantity"><button type="button" class="glass-step" data-index="${index}" data-step="-1" aria-label="Decrease glasses">−</button><span>${x.glasses} ${x.glasses===1?(lang==='zh'?'杯':'glass'):(lang==='zh'?'杯':'glasses')}</span><button type="button" class="glass-step" data-index="${index}" data-step="1" aria-label="Increase glasses">+</button></div><div class="seat-controls-wrapper"><span class="seat-label">${lang==='zh'?'內部使用':'For Internal Use'}</span><div class="seat-controls" aria-label="Seat codes">${seats}</div></div></div></div>`;}
 function markedEntryHtml(x,index){return `<div class="marker-row" data-key="${esc(x.key)}"><div class="marker-row-main"><button type="button" class="marker-jump" data-index="${index}" title="${lang==='zh'?'前往此酒':'Jump to this wine'}"><span class="wine-type type-${esc(x.type)}" aria-hidden="true">${typeIcon(x.type)}</span><span class="marker-status-label">${esc(markerText(x))}</span></button><button type="button" class="marker-remove" data-index="${index}" aria-label="${lang==='zh'?'移除此酒':'Remove this wine'}">×</button></div>${serviceControlsHtml(x,index)}</div>`;}
 function updateMarkerUI(){const has=markedWines.length>0;document.querySelector('.status').classList.toggle('has-marker',has);markerStatus.hidden=!has;if(has){markerStatus.innerHTML=`<div class="marker-toolbar"><b>${lang==='zh'?'已選酒款':'Selected wine'}</b><button type="button" class="marker-clear-all">${lang==='zh'?'清除':'Clear'}</button></div><div class="marker-list">${markedWines.map(markedEntryHtml).join('')}</div>`;markerStatus.querySelector('.marker-clear-all').onclick=()=>{markedWines=[];updateMarkerUI();};markerStatus.querySelectorAll('.marker-remove').forEach(btn=>btn.onclick=e=>{e.stopPropagation();markedWines.splice(Number(btn.dataset.index),1);updateMarkerUI();});markerStatus.querySelectorAll('.marker-jump').forEach(btn=>btn.onclick=()=>jumpToMarked(Number(btn.dataset.index)));markerStatus.querySelectorAll('.format-btn').forEach(btn=>btn.onclick=e=>{e.stopPropagation();const x=markedWines[Number(btn.dataset.index)];if(!x)return;x.format=btn.dataset.format;updateMarkerUI();});markerStatus.querySelectorAll('.glass-step').forEach(btn=>btn.onclick=e=>{e.stopPropagation();const x=markedWines[Number(btn.dataset.index)];if(!x)return;x.glasses=Math.max(1,Math.min(5,x.glasses+Number(btn.dataset.step)));if(x.seats.length>x.glasses){x.seats=x.seats.slice(0,x.glasses);}updateMarkerUI();});markerStatus.querySelectorAll('.seat-btn').forEach(btn=>btn.onclick=e=>{e.stopPropagation();const x=markedWines[Number(btn.dataset.index)],seat=Number(btn.dataset.seat);if(!x)return;x.seats=x.seats.includes(seat)?x.seats.filter(n=>n!==seat):(x.seats.length<x.glasses?[...x.seats,seat].sort((a,b)=>a-b):x.seats);updateMarkerUI();});}const keys=new Set(markedWines.map(x=>x.key));document.querySelectorAll('.wine,.wotm-feature').forEach(el=>el.classList.toggle('marked',keys.has(el.dataset.wineKey)));}
 function addMarkedWine(data){if(markedWines[0]?.key===data.key)return;markedWines=[data];updateMarkerUI();}
 function jumpToMarked(index){const selected=markedWines[index];if(!selected)return;current=selected.categoryId;openCat='';activeGroup=null;q.value='';pendingJumpKey=selected.key;navR();render();requestAnimationFrame(()=>requestAnimationFrame(()=>{const target=[...document.querySelectorAll('.wine,.wotm-feature')].find(el=>el.dataset.wineKey===pendingJumpKey);if(target){target.classList.add('jump-pulse');target.scrollIntoView({behavior:'smooth',block:'center'});setTimeout(()=>target.classList.remove('jump-pulse'),1600);}pendingJumpKey='';}));}
 function markedWineData(element){
-  const {wineKey:key,v,name,price,type,category:categoryId,featurePrice}=element.dataset;
-  const featuredServings=featuredServingChoices(featurePrice);
-  return {key,v,name,price,type,categoryId,featuredServings,byGlass:isByTheGlass(price),format:featuredServings[0]?.id||'bottle',glasses:1,seats:[]};
+  const {wineKey:key,v,name,price,type,category:categoryId}=element.dataset;
+  return {key,v,name,price,type,categoryId,format:listedServingChoices(findWineLocation(key)?.item.price)[0]?.id||'',glasses:1,seats:[]};
 }
+function guestSaveLabel(saved){return saved?catalogueText('Saved','已收藏'):catalogueText('Save','收藏');}
+function guestSaveButton(key,name){
+  if(!key)return '';
+  const saved=guestSaved.has(key);
+  return `<button type="button" class="guest-save" data-guest-save="${esc(key)}" data-label="${esc(name)}"
+    aria-pressed="${saved}" aria-label="${esc(`${guestSaveLabel(false)} · ${name}`)}"><span aria-hidden="true">${saved?'✓':''}</span>${guestSaveLabel(saved)}</button>`;
+}
+function updateGuestShortlist(message){
+  const staff=staffUnlocked();
+  guestShortlistToggle.hidden=staff;
+  if(staff){
+    if(guestShortlist.open)guestShortlist.close();
+    return;
+  }
+  const listings=guestSaved.size?guestWineListings(pageCategories()):null;
+  for(const key of guestSaved)if(!listings.has(key))guestSaved.delete(key);
+  document.querySelectorAll('[data-guest-save]').forEach(button=>{
+    const saved=guestSaved.has(button.dataset.guestSave);
+    button.setAttribute('aria-pressed',String(saved));
+    button.replaceChildren(document.createTextNode((saved?'✓ ':'')+guestSaveLabel(saved)));
+  });
+  guestShortlistToggle.textContent=catalogueText(`Saved (${guestSaved.size})`,`收藏（${guestSaved.size}）`);
+  const notice=document.querySelector('#guest-save-notice');
+  notice.textContent=message||'';
+  if(!guestShortlist.open)return;
+  guestShortlist.innerHTML=`<form method="dialog" class="guest-shortlist-header">
+    <h2 id="guest-shortlist-title">${catalogueText('Saved wines','已收藏酒款')}</h2>
+    <button autofocus>${catalogueText('Close','關閉')}</button>
+  </form>${guestSaved.size?`<p>${catalogueText('Show these wines to your sommelier. This is not an order.',
+    '可向侍酒師出示以下酒款。收藏不代表已下單。')}</p><ul>${[...guestSaved].map(key=>{
+      const entries=listings.get(key),{item}=entries[0],name=pick(item,'name');
+      return `<li><div><strong>${esc(item.v||'')} ${esc(name)}</strong>${guestPriceLines(entries).map(line=>
+        `<span class="guest-price-line">${guestPriceLine(line)}</span>`).join('')}</div>
+        <button type="button" data-remove="${esc(key)}" aria-label="${esc(`${catalogueText('Remove','移除')} · ${name}`)}">×</button></li>`;
+    }).join('')}</ul>`:`<p>${catalogueText('Use Save next to a wine to keep up to three choices here.',
+      '點按酒款旁的「收藏」，最多可保留三款。')}</p>`}`;
+}
+function toggleGuestSave(key){
+  if(staffUnlocked())return;
+  if(guestSaved.has(key))guestSaved.delete(key);
+  else if(guestSaved.size>=guestShortlistLimit){
+    updateGuestShortlist(catalogueText('You can save up to three wines. Remove one to add another.','最多可收藏三款酒。請先移除一款。'));
+    return;
+  }else guestSaved.add(key);
+  updateGuestShortlist(catalogueText(`${guestSaved.size} wines saved`, `已收藏 ${guestSaved.size} 款酒`));
+}
+guestShortlistToggle.onclick=()=>{
+  if(staffUnlocked())return;
+  guestShortlist.showModal();
+  updateGuestShortlist();
+  guestShortlist.querySelector('button').focus();
+};
+guestShortlist.addEventListener('click',event=>{
+  const button=event.target.closest('[data-remove]');
+  if(!button)return;
+  toggleGuestSave(button.dataset.remove);
+  (guestShortlist.querySelector('[data-remove]')||guestShortlist.querySelector('button')).focus();
+});
+main.addEventListener('click',event=>{
+  const button=event.target.closest('[data-guest-save]');
+  if(button)toggleGuestSave(button.dataset.guestSave);
+});
 function bindWineSelection(){
+  const staff=staffUnlocked();
+  if(!staff){markerStatus.hidden=true;document.querySelector('.status').classList.remove('has-marker');updateGuestShortlist();return;}
+  updateGuestShortlist();
   main.querySelectorAll('.wine,.wotm-feature').forEach(entry=>{
     const selectWine=()=>{addMarkedWine(markedWineData(entry));};
     let lastTapAt=0;
@@ -549,13 +700,13 @@ c7:[
  c14:[
   {name:'Alsace',nameZh:'阿爾薩斯',sections:['Alsace','Famille Hugel','Trimbach']},
   {name:'Bordeaux',nameZh:'波爾多',sections:['Bordeaux']},
-  {name:'Burgundy',nameZh:'勃艮第',sections:['Chablis','Bourgogne Blanc','Cote de Nuits','Cote de Beaune','Cote de Beaune, Grand Cru','Meursault','Puligny Montrachet','Chassagne Montrachet','Maconnais']},
+  {name:'Burgundy',nameZh:'勃艮第',sections:['Chablis','Bourgogne Blanc','Cote de Nuits','Cote de Beaune','Cote de Beaune, Grand Cru','Meursault','Puligny Montrachet','Chassagne Montrachet','Cote Chalonnaise','Maconnais']},
   {name:'Loire',nameZh:'羅亞爾河谷',sections:['Loire Valley']},
   {name:'Rhône',nameZh:'隆河谷',sections:['Rhone Valley']}
  ],
  c20:[
   {name:'Bordeaux',nameZh:'波爾多',sections:['Graves','Haut Medoc','Margaux','Chateau Margaux','Chateau Palmer','Pauillac','Chateau Lafite Rothschild','Chateau Latour','Chateau Mouton Rothschild','St. Estephe','St. Julien','Pomerol','Petrus','St. Emilion','Chateau Angelus']},
-  {name:'Burgundy',nameZh:'勃艮第',sections:['Marsannay','Gevrey Chambertin','Morey St Denis','Chambolle Musigny','Vougeot','Vosne Romanee','Nuits St Georges','Domaine de la Romanee-Conti','Aloxe-Corton','Pommard','Volnay','Santenay']},
+  {name:'Burgundy',nameZh:'勃艮第',sections:['Marsannay','Gevrey Chambertin','Morey St Denis','Chambolle Musigny','Vougeot','Vosne Romanee','Nuits St Georges','Domaine de la Romanee-Conti','Aloxe-Corton','Pommard','Volnay','Santenay','Cote Chalonnaise']},
   {name:'Beaujolais',nameZh:'薄酒萊',sections:['Beaujolais']},
   {name:'Loire',nameZh:'羅亞爾河谷',sections:['Loire Valley']},
   {name:'Rhône',nameZh:'隆河谷',sections:['Northern Rhone','M. Chapoutier','E. Guigal','Southern Rhone','Chateau de Beaucastel']}
@@ -705,7 +856,11 @@ const guestLayout=createGuestLayout({
   isStaff:staffUnlocked,canPublish:()=>Boolean(catalogueConnected&&staffUnlocked()),publish:publishManagerSetting,
   onChange:refreshGuestLayout
 });
-function pageCategories(){return guestLayout.custom()?(staffUnlocked()?guestLayout.staffCategories(C):guestLayout.guestCategories()):C;}
+function pageCategories(){
+  const staff=staffUnlocked();
+  if(staff)return guestLayout.custom()?guestLayout.staffCategories(C):C;
+  return guestCatalogue(guestLayout.custom()?guestLayout.guestCategories():guestLayout.categoriesForLayout(C,null));
+}
 function navigationCategories(){const source=pageCategories();return !staffUnlocked()&&guestLayout.custom()?source:originalNavigation(source);}
 function reconcileCurrentCategory(categories){
   if(categories.some(category=>category.id===current))return;
@@ -728,6 +883,7 @@ function navigateToCategory(category,swipeDirection=0){
   activeGroup=null;
   openCat=navChildren(category).length?category.id:'';
   q.value='';
+  if(document.body.classList.contains('index-open'))setPortraitIndex(false,true);
   navR();
   render();
   if(swipeDirection){
@@ -745,12 +901,13 @@ function navigateToSubcategory(category,group){
   openCat=current;
   activeGroup=group.name;
   q.value='';
+  if(document.body.classList.contains('index-open'))setPortraitIndex(false,true);
   navR();
   render();
   window.scrollTo({top:0,behavior:'smooth'});
 }
 function renderPageStrip(){
-  const show=navigationHidden&&!q.value.trim();
+  const show=navigationHidden&&!usePortraitIndex()&&!q.value.trim();
   pageStrip.hidden=!show;
   // Language setup runs before category groups and popup controls are initialized.
   if(!pageNavigationReady)return;
@@ -873,7 +1030,7 @@ function setPageTouchListeners(enabled){
   }
 }
 main.addEventListener('pointerdown',event=>{
-  if(!navigationHidden||event.pointerType==='mouse'||event.pointerType==='touch'||event.target.closest('button,input,a,select,textarea,.navigation-wheel,.heading-sphere'))return;
+  if(!navigationHidden||usePortraitIndex()||event.pointerType==='mouse'||event.pointerType==='touch'||event.target.closest('button,input,a,select,textarea,.navigation-wheel,.heading-sphere'))return;
   pageSwipeStart={x:event.clientX,y:event.clientY,axis:null,source:'pointer'};
 });
 main.addEventListener('pointermove',event=>{
@@ -887,7 +1044,7 @@ main.addEventListener('pointercancel',()=>{
 });
 let pageWheelDelta=0,pageWheelTimer=null,pageWheelHandled=false;
 main.addEventListener('wheel',event=>{
-  if(!navigationHidden||event.ctrlKey||Math.abs(event.deltaX)<3||Math.abs(event.deltaX)<Math.abs(event.deltaY)*1.05)return;
+  if(!navigationHidden||usePortraitIndex()||event.ctrlKey||Math.abs(event.deltaX)<3||Math.abs(event.deltaX)<Math.abs(event.deltaY)*1.05)return;
   event.preventDefault();
   clearTimeout(pageWheelTimer);
   if(!pageWheelHandled){
@@ -905,13 +1062,32 @@ main.addEventListener('wheel',event=>{
 },{passive:false});
 function navR(){
  reconcileCurrentCategory(pageCategories());
+ const currentCategory=pageCategories().find(category=>category.id===current);
+ const currentGroup=currentCategory&&navChildren(currentCategory).find(group=>group.name===activeGroup);
+ const indexLabel=catalogueText('Index','目錄');
+ const location=currentGroup?pick(currentGroup,'name'):currentCategory?categoryTitle(currentCategory):'';
+ portraitIndex.innerHTML=`${indexLabel}<span class="portrait-index-location">${esc(location)}</span>`;
+ portraitIndex.setAttribute('aria-label',location?`${indexLabel} · ${location}`:indexLabel);
+ indexClose.textContent=catalogueText('Close wine index','關閉酒單目錄');
+ indexBackdrop.setAttribute('aria-label',indexClose.textContent);
  const featuredCategories=CATEGORY_NAV_ORDER.slice(0,5);
  nav.innerHTML=navigationCategories().map(c=>{
   const kids=navChildren(c),has=kids.length>0,open=has&&c.id===openCat;
   const featured=featuredCategories.includes(c.id),label=`<span>${esc(categoryTitle(c))}</span>`;
-  return `<div class="navgroup"><button data-cat="${c.id}" class="navcat ${featured?'nav-featured':''} ${c.id===current&&!activeGroup?'active':''}" aria-current="${c.id===current&&!activeGroup?'page':'false'}" ${has?`aria-expanded="${open}"`:''}>${label}${has?`<span class="chev">${open?'−':'+'}</span>`:''}</button>${has?`<div class="subnav ${open?'show':''}">${kids.map(g=>`<button class="navsub ${c.id===current&&activeGroup===g.name?'active':''}" aria-current="${c.id===current&&activeGroup===g.name?'page':'false'}" data-cat="${c.id}" data-group="${esc(g.name)}">${esc(pick(g,'name'))}</button>`).join('')}</div>`:''}</div>`
+  return `<div class="navgroup"><button data-cat="${c.id}" class="navcat ${featured?'nav-featured':''} ${c.id===current&&!activeGroup?'active':''}" aria-current="${c.id===current&&!activeGroup?'page':'false'}" ${has?`aria-expanded="${open}"`:''}>${label}${has?`<span class="chev">${open?'−':'+'}</span>`:''}</button>${has?`<div class="subnav ${open?'show':''}"><button type="button" class="index-view-all" data-category="${esc(c.id)}">${catalogueText('View full section','瀏覽此分類全部酒款')}</button>${kids.map(g=>`<button class="navsub ${c.id===current&&activeGroup===g.name?'active':''}" aria-current="${c.id===current&&activeGroup===g.name?'page':'false'}" data-cat="${c.id}" data-group="${esc(g.name)}">${esc(pick(g,'name'))}</button>`).join('')}</div>`:''}</div>`
  }).join('');
- nav.querySelectorAll('.navcat').forEach(btn=>btn.onclick=()=>{const id=btn.dataset.cat,c=navigationCategories().find(x=>x.id===id);if(!c)return;const has=navChildren(c).length>0;current=id;activeGroup=null;q.value='';openCat=has?(openCat===id?'':id):'';navR();render();scrollTo({top:0,behavior:'smooth'})});
+ nav.querySelectorAll('.navcat').forEach(btn=>btn.onclick=()=>{
+   const id=btn.dataset.cat,c=navigationCategories().find(x=>x.id===id);if(!c)return;
+   const has=navChildren(c).length>0;
+   if(usePortraitIndex()&&has){
+     openCat=openCat===id?'':id;navR();
+     nav.querySelector(`.navcat[data-cat="${CSS.escape(id)}"]`)?.focus({preventScroll:true});
+     return;
+   }
+   if(usePortraitIndex()){navigateToCategory(c);return;}
+   current=id;activeGroup=null;q.value='';openCat=has?(openCat===id?'':id):'';navR();render();scrollTo({top:0,behavior:'smooth'});
+ });
+ nav.querySelectorAll('.index-view-all').forEach(button=>button.onclick=()=>navigateToCategory(pageCategories().find(category=>category.id===button.dataset.category)));
  nav.querySelectorAll('.navsub').forEach(btn=>btn.onclick=()=>{
     const category=pageCategories().find(c=>c.id===btn.dataset.cat);
     navigateToSubcategory(category,navChildren(category).find(group=>group.name===btn.dataset.group));
@@ -1123,8 +1299,7 @@ function catalogueChineseNameDraft(name,vintage,categoryId,sectionName){
     (item.v===vintage||!/\b[12]\d{3}\b/.test(chinese))).map(({chinese})=>chinese));
   if(exact.size===1)return {name:[...exact][0]};
   const examples=new Map();
-  for(const reference of references.sort((a,b)=>b.rank-a.rank)){
-    const {item,english,chinese,rank}=reference;
+  for(const {item,english,chinese,rank} of references.sort((a,b)=>b.rank-a.rank)){
     if(rank&&!examples.has(english+'|'+chinese))examples.set(english+'|'+chinese,[item.name,chinese]);
     if(examples.size===4)break;
   }
@@ -1140,15 +1315,17 @@ function bindCatalogueChineseName(form){
   const status=form.querySelector('.catalogue-name-status');
   const handoff=form.querySelector('.catalogue-name-handoff');
   const promptField=handoff.querySelector('textarea');
-  let reused='';
+  let suggested='';
+  let request=0;
   const reset=()=>{
+    request++;
     status.textContent='';handoff.hidden=true;promptField.hidden=true;promptField.value='';
   };
   for(const field of [name,v,category,section])field.addEventListener('input',()=>{
-    if(reused&&nameZh.value===reused)nameZh.value='';
-    reused='';reset();
+    if(suggested&&nameZh.value===suggested)nameZh.value='';
+    suggested='';reset();
   });
-  nameZh.addEventListener('input',()=>{reused='';reset();});
+  nameZh.addEventListener('input',()=>{suggested='';reset();});
   form.querySelector('[data-name-suggestion]').onclick=async()=>{
     if(!catalogueCanWrite()||catalogue.pending){
       status.textContent=catalogueText('Reconnect as an authorised manager to use name suggestions.','請以獲授權的管理員身分重新連線，以使用名稱建議。');
@@ -1166,20 +1343,22 @@ function bindCatalogueChineseName(form){
     }
     const draft=catalogueChineseNameDraft(english,v.value.trim(),category.value,section.value);
     if(draft.name){
-      nameZh.value=reused=draft.name;
+      nameZh.value=suggested=draft.name;
       status.textContent=catalogueText('Reused a catalogue name. Review it before saving.','已沿用酒單名稱，請確認後儲存。');
       nameZh.focus();return;
     }
+    const pending=request;
+    const isCurrent=()=>pending===request&&form.isConnected&&catalogueDialog.open;
     promptField.value=draft.prompt;
     handoff.hidden=false;
     try{
       await navigator.clipboard.writeText(draft.prompt);
-      if(promptField.value!==draft.prompt||!catalogueDialog.open)return;
+      if(!isCurrent())return;
       status.textContent=catalogueText('Drafting prompt copied. Paste it into Copilot, then review and paste the suggested name here.',
         '已複製草擬提示詞。請貼到 Copilot，確認建議後將名稱貼回此處。');
     }catch(error){
       console.error('Catalogue Chinese name prompt could not be copied:',error);
-      if(promptField.value!==draft.prompt||!catalogueDialog.open)return;
+      if(!isCurrent())return;
       promptField.hidden=false;promptField.select();
       status.textContent=catalogueText('Clipboard unavailable. Copy the prompt below manually, then review and paste the suggested name here.',
         '無法存取剪貼簿。請手動複製下方提示詞，確認建議後將名稱貼回此處。');
@@ -1532,17 +1711,70 @@ function setupCatalogueUI(){
 function guestPriceLine(price){
   return esc(price).replace(/(?:HK)?\$\s*([\d,]+(?:\.\d+)?)/g,(_,amount)=>`<b class="guest-price-amount">HK$${amount}</b>`);
 }
-function card(x,category,section){
+function guestPriceLines(entries){
+  const offers=new Map();
+  for(const {item} of entries){
+    const raw=String(item.price||'').split('·').map(line=>line.trim());
+    const localized=String(pick(item,'price')).split('·').map(line=>line.trim());
+    raw.forEach((line,i)=>{
+      if(!/\$\s*\d/.test(line))return;
+      const bare=/^(?:HK)?\$/.test(line);
+      const key=line.replace(/^Bottle\s+(?=(?:HK)?\$)/i,'').replace(/HK\$/gi,'$').replace(/\s+/g,'').toLowerCase();
+      const labels=localized.length===raw.length?localized:raw;
+      const details=raw[i+1]&&/^(?:\d+(?:\.\d+)?\s*(?:ml|l|liters)|magnum|bottomless)$/i.test(raw[i+1])?labels[i+1]:'';
+      const offer=offers.get(key);
+      if(!offer||offer.bare&&!bare||details&&!offer.details&&offer.bare===bare){
+        offers.set(key,{bare,line:labels[i],details:details||offer?.details});
+      }
+    });
+  }
+  const values=[...offers.values()];
+  return values.map(({line,bare,details})=>{
+    const price=bare&&values.some(offer=>!offer.bare)?`${catalogueText('Bottle','原瓶')} ${line}`:line;
+    return details?`${price} · ${details}`:price;
+  });
+}
+const guestSupportingRegions=new Set([
+  ...wineRegionWords,'united states','united kingdom','new zealand','south africa','hong kong','taiwan','bulgaria','hungary',
+  'cote de beaune','cote de nuits','cote chalonnaise','maconnais','saint estephe','saint emilion','saint julien',
+  'pessac leognan','haut medoc','graves','mareuil sur ay premier cru','west sussex',
+  'loire valley','rhone valley','northern rhone','southern rhone',
+  'napa valley','russian river valley','alexander valley','sonoma county','marlborough','central otago',
+  'yarra valley','margaret river','barossa valley','mclaren vale','south australia','maipo valley',
+  'piemonte','toscana','sicilia','sardegna','lombardia','lombardy','friuli venezia giulia','trentino alto adige',
+  'campania','abruzzo','marche','valle daosta','lazio','mosel','rheingau','rheinhessen','bavaria',
+  'navarra','ribera del duero','jerez','madeira','yamanashi','hyogo','shandong','xinjiang'
+]);
+function guestEnglishName(name){
+  const parts=name.split(/,\s*/).filter((part,index,all)=>{
+    const key=guestSearchText(part);
+    return !index||!guestSupportingRegions.has(key)||guestSearchText(all[index-1])!==key;
+  });
+  const region=[];
+  while(parts.length>1&&guestSupportingRegions.has(guestSearchText(parts.at(-1))))region.unshift(parts.pop());
+  const seen=new Set();
+  const supporting=region.filter(value=>{
+    const key=guestSearchText(value);
+    if(seen.has(key))return false;
+    seen.add(key);return true;
+  });
+  return `<span class="guest-wine-title">${esc(parts.join(', '))}</span>${supporting.length
+    ?`<span class="guest-wine-region">${esc(supporting.join(', '))}</span>`:''}`;
+}
+function card(x,category,section,offers){
+  const staff=staffUnlocked();
   const key=wineKey(x),sold=Boolean(x.catalogueHidden),name=pick(x,'name'),price=pick(x,'price');
-  const displayName=lang==='zh'&&x.nameZh?`<span class="primary-name">${esc(x.nameZh)}</span><span class="english-name">${esc(x.name)}</span>`:esc(name);
-  const vintage=String(x.v??'').trim();
+  const guestKey=staff?'':guestWineIdentity(x,category);
+  const displayName=lang==='zh'&&x.nameZh?`<span class="primary-name">${esc(x.nameZh)}</span><span class="english-name" lang="en">${esc(x.name)}</span>`:staff?esc(name):guestEnglishName(name);
+    const vintage=String(x.v??'').trim();
+    const pairedVintage=/^\d{4}\/\d{4}$/.test(vintage);
   const ingredients=[x.ingredients,lang==='zh'?x.ingredientsZh:null].filter(Boolean).map((value,index)=>`<span class="ingredients${index?' ingredients-zh':''}">${esc(value)}</span>`).join('');
-  return `<article class="wine ${sold?'sold-out':''}" data-wine-key="${esc(key)}" data-category="${esc(category.id)}" data-type="${esc(wineType(section.name,category.title,x))}" data-v="${esc(x.v)}" data-name="${esc(name)}" data-price="${esc(price)}" tabindex="0" role="button" aria-label="${esc(lang==='zh'?'連按兩次以標記此酒':'Double-tap to select this wine')}">
+  return `<article class="wine ${sold?'sold-out':''}" data-wine-key="${esc(key)}" data-category="${esc(category.id)}" data-type="${esc(wineType(section.name,category.title,x))}" data-v="${esc(x.v)}" data-name="${esc(name)}" data-price="${esc(price)}" ${staff?`tabindex="0" role="button" aria-label="${catalogueText('Double-tap to select this wine','連按兩次以標記此酒')}"`:''}>
     <div class="row">
-      <span class="v">${vintage?`<span class="vintage">${esc(vintage)}</span>`:''}</span>
+      <span class="v">${vintage?`<span class="vintage${pairedVintage?' vintage-pair':''}">${esc(vintage)}</span>`:''}</span>
       <span class="name">${displayName}${ingredients}</span>
-      <span class="price">${staffUnlocked()?esc(price).replace(/ · /g,'<br>'):
-        String(price??'').split(/\s*·\s*/).filter(Boolean).map(line=>`<span class="guest-price-line">${guestPriceLine(line)}</span>`).join('')}</span>
+      <div class="price">${staff?esc(price).replace(/ · /g,'<br>'):
+        ((offers?.length?offers:String(price??'').split(/\s*·\s*/).filter(Boolean)).map(line=>`<span class="guest-price-line">${guestPriceLine(line)}</span>`).join('')+guestSaveButton(guestKey,name))}</div>
     </div>
     ${catalogueActionHtml(x,category,section)}
   </article>`
@@ -1551,17 +1783,19 @@ function featureNote(note){
   return String(note??'').split(/\n\s*\n/).filter(Boolean).map(paragraph=>`<p>${esc(paragraph)}</p>`).join('');
 }
 function featureCard(x,category,section){
+  const staff=staffUnlocked();
   const key=wineKey(x),sold=Boolean(x.catalogueHidden),name=pick(x,'name'),price=pick(x,'price');
   const displayName=lang==='zh'&&x.nameZh?`<span class="primary-name">${esc(x.nameZh)}</span><span class="english-name">${esc(x.name)}</span>`:esc(name);
   const image=x.image?`<div class="feature-media"><img src="${esc(x.image)}" alt="${esc(lang==='zh'?(x.imageAltZh||x.imageAlt||name):(x.imageAlt||x.name))}" loading="eager" onerror="this.closest('.feature-media').classList.add('image-error');this.remove()"><div class="feature-image-fallback">${esc(x.v)}<br>${esc(name)}</div></div>`:'';
-  return `<section class="wotm-feature ${sold?'sold-out':''}" data-wine-key="${esc(key)}" data-category="${esc(category.id)}" data-type="${esc(wineType(section.name,category.title,x))}" data-v="${esc(x.v)}" data-name="${esc(name)}" data-price="${esc(price)}" data-feature-price="${esc(x.price)}" tabindex="0" role="button" aria-label="${esc(lang==='zh'?'連按兩次以標記此酒':'Double-tap to select this wine')}">
-    <div class="wotm-ribbon">${esc(ui().featured)}</div>
+  return `<section class="wotm-feature ${sold?'sold-out':''}" data-wine-key="${esc(key)}" data-category="${esc(category.id)}" data-type="${esc(wineType(section.name,category.title,x))}" data-v="${esc(x.v)}" data-name="${esc(name)}" data-price="${esc(price)}" ${staff?`tabindex="0" role="button" aria-label="${catalogueText('Double-tap to select this wine','連按兩次以標記此酒')}"`:''}>
+    ${staff?`<div class="wotm-ribbon">${esc(ui().featured)}</div>`:''}
     <div class="wotm-grid">
       ${image}
       <div class="wotm-summary">
         <div class="wotm-vintage"><span>${esc(x.v)}</span></div>
         <h2>${displayName}</h2>
         <div class="wotm-prices">${String(price??'').split(/\s*·\s*/).filter(Boolean).map(line=>`<div class="wotm-price-line">${staffUnlocked()?esc(line):guestPriceLine(line)}</div>`).join('')}</div>
+        ${staff?'':guestSaveButton(guestWineIdentity(x,category),name)}
       </div>
     </div>
     <div class="wotm-copy">${featureNote(pick(x,'note'))}</div>
@@ -1575,12 +1809,41 @@ function bind(){
   guestTheme.apply();
   if(catalogueUIReady)updateCatalogueUI();
 }
+function renderWineSearch(query,categories){
+  const staff=staffUnlocked(),needle=guestSearchText(query);
+  const heading=count=>`<section class="hero"><div class="kicker">${catalogueText('Search','搜尋')}</div>
+    <h2>${esc(q.value)}</h2><p>${catalogueText(`${count} matching selections`,`${count} 款搜尋結果`)}</p>
+    ${staff?'':`<p class="search-service-charge">${catalogueText('All prices are in HK$ and subject to 10% service charge.','所有價格均以港幣計算，另收加一服務費。')}</p>`}</section>`;
+  const empty=()=>`<div class="empty">${catalogueText('No matching selection found.','找不到符合的酒款。')}</div>`;
+  if(staff){
+    const groups=[];
+    for(const category of categories)for(const section of category.sections){
+      const items=section.items.filter(item=>[category.title,section.name,item.v,item.name,item.nameZh,item.price,item.note].join(' ').toLowerCase().includes(query));
+      if(items.length)groups.push({category,section,items});
+    }
+    main.innerHTML=heading(groups.reduce((sum,group)=>sum+group.items.length,0))+(groups.length?groups.map(({category,section,items})=>
+      `<section class="section"><h3>${esc(categoryTitle(category)+(section.hideHeading?'':' · '+pick(section,'name')))}</h3>${items.map(item=>card(item,category,section)).join('')}</section>`).join(''):empty());
+    return;
+  }
+  const results=[];
+  if(needle)for(const entries of guestWineListings(categories).values()){
+    const ranked=entries.map(entry=>({...entry,rank:guestSearchRank(needle,entry.category,entry.section,entry.item)}))
+      .sort((a,b)=>b.rank-a.rank||Number(a.category.id==='c0')-Number(b.category.id==='c0'));
+    if(ranked[0].rank)results.push({best:ranked[0],offers:guestPriceLines(ranked)});
+  }
+  results.sort((a,b)=>b.best.rank-a.best.rank);
+  main.innerHTML=heading(results.length)+(results.length?`<section class="section search-results" aria-label="${catalogueText('Matching wines','搜尋結果')}">
+    ${results.map(({best:{item,category,section},offers})=>card(item,category,section,offers)).join('')}</section>`:empty());
+}
 function render(){
   const query=q.value.trim().toLowerCase();
   const categories=pageCategories();
   reconcileCurrentCategory(categories);
   st.textContent='';meta.textContent='';
-  const visible=item=>staffUnlocked()||!item.catalogueHidden;if(query){let groups=[];categories.forEach(c=>c.sections.forEach(s=>{let items=s.items.filter(x=>visible(x)&&(c.title+' '+s.name+' '+x.v+' '+x.name+' '+x.nameZh+' '+x.price+' '+x.note).toLowerCase().includes(query));if(items.length)groups.push({title:categoryTitle(c)+(s.hideHeading?'':' · '+pick(s,'name')),items,category:c,section:s})}));let count=groups.reduce((a,g)=>a+g.items.length,0);main.innerHTML=`<section class="hero"><div class="kicker">${catalogueText('Search','搜尋')}</div><h2>${esc(q.value)}</h2><p>${catalogueText(`${count} matching selections`,`${count} 款搜尋結果`)}</p></section>`+(groups.length?groups.map(g=>`<section class="section"><h3>${esc(g.title)}</h3>${g.items.map(x=>card(x,g.category,g.section)).join('')}</section>`).join(''):`<div class="empty">${catalogueText('No matching selection found.','找不到符合的酒款。')}</div>`);bind();return}let c=categories.find(x=>x.id===current);const sectionKey=value=>String(value??'')
+  const visible=item=>staffUnlocked()||!item.catalogueHidden;
+  if(query){renderWineSearch(query,categories);bind();return;}
+  const c=categories.find(x=>x.id===current);
+  const sectionKey=value=>String(value??'')
   .normalize('NFD')
   .replace(/[\u0300-\u036f]/g,'')
   .toLowerCase()
@@ -1613,6 +1876,7 @@ setupCatalogueUI();
 catalogueUIReady=true;
 updateCatalogueUI();
 if(!staffUnlocked()&&guestLayout.custom())current=pageCategories()[0]?.id;
+setPortraitIndex(false);
 navR();
 render();
 loadUpdatedDate();

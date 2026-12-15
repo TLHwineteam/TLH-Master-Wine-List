@@ -1,4 +1,4 @@
-window.WINE_DATA_UPDATED_AT = "2026-12-08T01:10:46+08:00";
+window.WINE_DATA_UPDATED_AT = "2026-12-16T00:12:55+08:00";
 window.WINE_DATA = [
   {
     "id": "c0",
@@ -30,6 +30,7 @@ window.WINE_DATA = [
     "id": "c1",
     "title": "Seasonal Selection",
     "titleZh": "季節精選",
+    "guestHiddenByDefault": true,
     "sections": [
       {
         "name": "Champagne",
@@ -269,12 +270,12 @@ window.WINE_DATA = [
             "priceZh": "杯裝 $180 · 原瓶 $880"
           },
           {
-            "v": "2020",
-            "name": "Pinot Noir, Domaine Rewa, Central Otago, New Zealand",
-            "price": "Glass $198 · Bottle $980",
+            "v": "2025",
+            "name": "Hamilton Russell, Hemel-en-Aarde Valley, South Africa",
+            "price": "Glass $268 · Bottle $1,280",
             "section": "Red",
-            "nameZh": "雷瓦酒莊，黑皮諾紅葡萄酒，中奧塔哥，紐西蘭",
-            "priceZh": "杯裝 $198 · 原瓶 $980"
+            "nameZh": "漢密爾頓羅素酒莊，黑皮諾紅葡萄酒，Hemel-en-Aarde 谷，南非",
+            "priceZh": "杯裝 $268 · 原瓶 $1,280"
           },
           {
             "v": "2020",
@@ -375,19 +376,21 @@ window.WINE_DATA = [
         "items": [
           {
             "v": "NV",
-            "name": "Pierre Chavin, Pierre Zéro Chardonnay, Languedoc, France",
+            "name": "Pierre Chavin, Pierre Zéro Chardonnay, France",
             "price": "Glass $130 · Bottle $600",
             "section": "Alcohol-removed Wine",
-            "nameZh": "皮耶夏凡，「零酒精」霞多麗，朗格多克，法國",
-            "priceZh": "杯裝 $130 · 原瓶 $600"
+            "nameZh": "皮耶夏凡，「零酒精」霞多麗，法國",
+            "priceZh": "杯裝 $130 · 原瓶 $600",
+            "catalogueId": "[\"c2\",\"Alcohol-removed Wine\",\"NV\",\"Pierre Chavin, Pierre Zéro Chardonnay, Languedoc, France\"]"
           },
           {
             "v": "NV",
-            "name": "Pierre Chavin, Pierre Zéro Merlot, Languedoc, France",
+            "name": "Pierre Chavin, Pierre Zéro Merlot, France",
             "price": "Glass $130 · Bottle $600",
             "section": "Alcohol-removed Wine",
-            "nameZh": "皮耶夏凡，「零酒精」梅洛，朗格多克，法國",
-            "priceZh": "杯裝 $130 · 原瓶 $600"
+            "nameZh": "皮耶夏凡，「零酒精」梅洛，法國",
+            "priceZh": "杯裝 $130 · 原瓶 $600",
+            "catalogueId": "[\"c2\",\"Alcohol-removed Wine\",\"NV\",\"Pierre Chavin, Pierre Zéro Merlot, Languedoc, France\"]"
           },
           {
             "v": "NV",
@@ -454,10 +457,11 @@ window.WINE_DATA = [
           },
           {
             "v": "NV",
-            "name": "Jacques Selosse, Lieux-dits 'Sous le Mont', Mareuil-sur-Aÿ Grand Cru, Extra Brut",
+            "name": "Jacques Selosse, Lieux-dits 'Sous le Mont', Extra Brut, Mareuil-sur-Aÿ Premier Cru, Champagne, France",
             "price": "$8,880",
             "section": "Vintage Champagne",
-            "nameZh": "雅克·塞洛斯酒莊「蘇勒蒙園」黑中白香檳"
+            "nameZh": "雅克・瑟洛斯，「山下」特乾型黑中白香檳，馬勒伊蘇爾艾一級園，香檳區，法國",
+            "catalogueId": "[\"c6\",\"Vintage Champagne\",\"NV\",\"Jacques Selosse, Lieux-dits 'Sous le Mont', Mareuil-sur-Aÿ Grand Cru, Extra Brut\"]"
           }
         ]
       },
@@ -477,7 +481,7 @@ window.WINE_DATA = [
             "name": "Montrachet Grand Cru, Domaine Jean Chartron, Burgundy, France",
             "price": "$16,000",
             "section": "White",
-            "nameZh": "尚夏酒莊，蒙哈榭特級園白葡萄酒，勃艮第，法國"
+            "nameZh": "讓・沙特龍酒莊，蒙哈榭特級園莎當妮白葡萄酒，勃艮第，法國"
           },
           {
             "v": "2001",
@@ -488,10 +492,11 @@ window.WINE_DATA = [
           },
           {
             "v": "2010",
-            "name": "Château Haut-Brion Blanc, Pessac-Léognan, France",
+            "name": "Château Haut-Brion Blanc, Pessac-Léognan, Bordeaux, France",
             "price": "$26,500",
             "section": "White",
-            "nameZh": "奧比昂酒莊，白葡萄酒，佩薩克雷奧良，波爾多，法國"
+            "nameZh": "奧比昂酒莊，白葡萄酒，佩薩克雷奧良，波爾多，法國",
+            "catalogueId": "[\"c6\",\"White\",\"2010\",\"Château Haut-Brion Blanc, Pessac-Léognan, France\"]"
           }
         ]
       },
@@ -773,7 +778,7 @@ window.WINE_DATA = [
             "name": "Montrachet Grand Cru, Domaine Jean Chartron, Burgundy, France",
             "price": "$16,000",
             "section": "Bourgogne Blanc",
-            "nameZh": "俠龍酒莊，蒙哈榭特級園莎當妮白葡萄酒，勃艮第，法國"
+            "nameZh": "讓・沙特龍酒莊，蒙哈榭特級園莎當妮白葡萄酒，勃艮第，法國"
           }
         ]
       },
@@ -796,11 +801,11 @@ window.WINE_DATA = [
             "nameZh": "梅薩熱－傑曼家族酒莊，莫雷－聖丹尼「皮埃爾維朗」紅葡萄酒，勃艮第，法國"
           },
           {
-            "v": "2021",
-            "name": "Vosne-Romanée, 1er Cru Aux Brûlées, Domaine Michel Gros, Burgundy, France",
-            "price": "$4,080",
+            "v": "2020",
+            "name": "Vosne-Romanée, Clos de Réas Monopole, Domaine Michel Gros, Vosne-Romanée, France",
+            "price": "$4,560",
             "section": "Bourgogne Rouge",
-            "nameZh": "米歇爾・格羅酒莊，沃恩－羅曼尼一級園「Aux Brûlées」紅葡萄酒，勃艮第，法國"
+            "nameZh": "米歇爾・格羅酒莊，沃恩－羅曼尼一級園「Clos de Réas」獨佔園紅葡萄酒，勃艮第，法國"
           },
           {
             "v": "2021",
@@ -888,7 +893,7 @@ window.WINE_DATA = [
           {
             "v": "1989",
             "name": "Château Montrose, 2ème Cru Classé, Saint-Estèphe, Bordeaux, France",
-            "price": "$8,280",
+            "price": "$7,380",
             "section": "Bordeaux Rouge",
             "nameZh": "玫瑰山酒莊，二級酒莊紅葡萄酒，聖愛斯泰夫，波爾多，法國"
           },
@@ -1097,16 +1102,7 @@ window.WINE_DATA = [
     "sections": [
       {
         "name": "THE RITZ-CARLTON HK SIGNATURE WHISKEY",
-        "items": [
-          {
-            "v": "",
-            "name": "Tailor-made Blended malt whisky by Michel Couvreur",
-            "price": "Glass $380 · Bottle $4,988",
-            "section": "THE RITZ-CARLTON HK SIGNATURE WHISKEY",
-            "nameZh": "米歇爾・庫弗爾訂製調和麥芽威士忌",
-            "priceZh": "杯裝 $380 · 原瓶 $4,988"
-          }
-        ],
+        "items": [],
         "nameZh": "香港麗思卡爾頓酒店招牌威士忌"
       },
       {
@@ -1610,10 +1606,11 @@ window.WINE_DATA = [
           },
           {
             "v": "NV",
-            "name": "Jacques Selosse 'Sous le Mont' Mareuil-sur-Aÿ Grand Cru, Champagne, France",
+            "name": "Jacques Selosse, Lieux-dits 'Sous le Mont', Extra Brut, Mareuil-sur-Aÿ Premier Cru, Champagne, France",
             "price": "$8,880",
             "section": "Jacques Selosse",
-            "nameZh": "雅克・瑟洛斯，「山下」馬勒伊蘇爾艾特級園香檳，香檳區，法國"
+            "nameZh": "雅克・瑟洛斯，「山下」特乾型黑中白香檳，馬勒伊蘇爾艾一級園，香檳區，法國",
+            "catalogueId": "[\"c10\",\"Jacques Selosse\",\"NV\",\"Jacques Selosse 'Sous le Mont' Mareuil-sur-Aÿ Grand Cru, Champagne, France\"]"
           },
           {
             "v": "NV",
@@ -1801,13 +1798,6 @@ window.WINE_DATA = [
         "name": "Vintage",
         "items": [
           {
-            "v": "2014",
-            "name": "Bollinger, La Grande Année, Champagne, France",
-            "price": "$2,940",
-            "section": "Vintage",
-            "nameZh": "堡林爵，「卓越年份」香檳，香檳區，法國"
-          },
-          {
             "v": "1989",
             "name": "Lanson Vintage Collection Champagne, Champagne, France",
             "price": "$8,500",
@@ -1993,13 +1983,6 @@ window.WINE_DATA = [
             "price": "$5,880",
             "section": "Blanc de Blancs",
             "nameZh": "皮埃爾・彼得斯，「特選萊謝蒂永」特級園天然乾型白中白香檳，香檳區，法國"
-          },
-          {
-            "v": "2010",
-            "name": "Ruinart 'Dom Ruinart' Blanc de Blancs Brut Millésimé, Champagne, France",
-            "price": "$3,480",
-            "section": "Blanc de Blancs",
-            "nameZh": "瑞納，「唐・瑞納」年份天然乾型白中白香檳，香檳區，法國"
           }
         ],
         "nameZh": "白中白香檳"
@@ -2382,20 +2365,6 @@ window.WINE_DATA = [
             "nameZh": "馬朗德酒莊，瓦爾繆背坡夏布利，勃艮第，法國"
           },
           {
-            "v": "2022",
-            "name": "Chablis, \"Les Deux Rives\", Domaine Olivier Leflaive, France",
-            "price": "$1,080",
-            "section": "Chablis",
-            "nameZh": "奧利維・勒弗萊夫酒莊，「Les Deux Rives」夏布利，勃艮第，法國"
-          },
-          {
-            "v": "2023",
-            "name": "Chablis, 1er Cru Fourchaume, Domaine des Malandes, France",
-            "price": "$1,330",
-            "section": "Chablis",
-            "nameZh": "馬朗德酒莊，富爾紹姆一級園夏布利，勃艮第，法國"
-          },
-          {
             "v": "2020",
             "name": "Chablis Grand Cru, Les Preuses, Domaine William Fèvre, France",
             "price": "$2,480",
@@ -2502,13 +2471,6 @@ window.WINE_DATA = [
       {
         "name": "Meursault",
         "items": [
-          {
-            "v": "2021",
-            "name": "Meursault, Clos du Cromin, Domaine Génot-Boulanger, France",
-            "price": "$2,330",
-            "section": "Meursault",
-            "nameZh": "熱諾－布朗熱酒莊，克羅・迪・克羅曼默爾索白酒，莎當妮，博恩丘，法國"
-          },
           {
             "v": "2019",
             "name": "Meursault, 1er Cru Les Ravelles, Chappelle de Blagny, France",
@@ -3486,7 +3448,7 @@ window.WINE_DATA = [
           {
             "v": "2001",
             "name": "Bâtard-Montrachet, Château de la Maltroye, France",
-            "price": "$23,950 · Magnum",
+            "price": "$17,280 · Magnum",
             "section": "White Wines",
             "nameZh": "馬爾特魯瓦城堡，巴塔－蒙哈榭特級園白酒，莎當妮，博恩丘，法國，大瓶裝"
           }
@@ -3761,13 +3723,6 @@ window.WINE_DATA = [
             "price": "$2,880",
             "section": "Margaux",
             "nameZh": "露仙歌酒莊，瑪歌，波爾多，法國"
-          },
-          {
-            "v": "2017",
-            "name": "Chevalier de Lascombes, Margaux, France",
-            "price": "$1,080",
-            "section": "Margaux",
-            "nameZh": "力士金騎士，瑪歌，波爾多，法國"
           }
         ],
         "nameZh": "瑪歌"
@@ -3778,14 +3733,14 @@ window.WINE_DATA = [
           {
             "v": "2003",
             "name": "Château Margaux, Margaux, France",
-            "price": "$19,450",
+            "price": "$19,800",
             "section": "Château Margaux",
             "nameZh": "瑪歌酒莊，紅葡萄酒，瑪歌，波爾多，法國"
           },
           {
             "v": "1990",
             "name": "Château Margaux, Margaux, France",
-            "price": "$44,960",
+            "price": "$23,800",
             "section": "Château Margaux",
             "nameZh": "瑪歌酒莊，紅葡萄酒，瑪歌，波爾多，法國"
           }
@@ -3921,7 +3876,7 @@ window.WINE_DATA = [
           {
             "v": "1982",
             "name": "Château Latour, Bordeaux, Pauillac, France",
-            "price": "$40,900",
+            "price": "$37,800",
             "section": "Château Latour",
             "nameZh": "拉圖酒莊，紅葡萄酒，波雅克，波爾多，法國"
           },
@@ -4342,11 +4297,18 @@ window.WINE_DATA = [
             "nameZh": "蒙雅－慕尼耶酒莊，沃恩－羅曼尼紅葡萄酒，勃艮第，法國"
           },
           {
+            "v": "2022",
+            "name": "Vosne-Romanée, 1er Cru Les Petits Monts, Mongeard-Mugneret, Burgundy, France",
+            "price": "$4,080",
+            "section": "Vosne-Romanée",
+            "nameZh": "蒙雅－慕尼耶酒莊，沃恩－羅曼尼一級園「Les Petits Monts」紅葡萄酒，勃艮第，法國"
+          },
+          {
             "v": "2020",
             "name": "Vosne-Romanée, Clos de Réas Monopole, Domaine Michel Gros, Vosne-Romanée, France",
             "price": "$4,560",
             "section": "Vosne-Romanée",
-            "nameZh": "米歇爾・格羅酒莊，沃恩－羅曼尼「Clos de Réas」獨佔園紅葡萄酒，勃艮第，法國"
+            "nameZh": "米歇爾・格羅酒莊，沃恩－羅曼尼一級園「Clos de Réas」獨佔園紅葡萄酒，勃艮第，法國"
           },
           {
             "v": "2022",
@@ -4368,13 +4330,6 @@ window.WINE_DATA = [
             "price": "$18,350",
             "section": "Vosne-Romanée",
             "nameZh": "艾曼紐・魯傑酒莊，依瑟索特級園紅葡萄酒，勃艮第，沃恩－羅曼尼，法國"
-          },
-          {
-            "v": "2021",
-            "name": "Vosne-Romanée, 1er Cru Aux Brûlées, Domaine Michel Gros, Burgundy, France",
-            "price": "$4,580",
-            "section": "Vosne-Romanée",
-            "nameZh": "米歇爾・格羅酒莊，沃恩－羅曼尼一級園「Aux Brûlées」紅葡萄酒，勃艮第，法國"
           }
         ],
         "nameZh": "沃恩－羅曼尼"
@@ -5847,7 +5802,7 @@ window.WINE_DATA = [
         "name": "Cabernet Sauvignon",
         "items": [
           {
-            "v": "2012",
+            "v": "2014",
             "name": "Cape Mentelle, Margaret River, Australia",
             "price": "$1,450",
             "section": "Cabernet Sauvignon",
@@ -6490,13 +6445,6 @@ window.WINE_DATA = [
         "items": [
           {
             "v": "",
-            "name": "Kuno Kuheiji Honten Terroir Kurodasho Tako, Hyogo, Japan",
-            "price": "$1,930",
-            "section": "Hyogo",
-            "nameZh": "久野九平治本店 Terroir Kurodasho Tako，兵庫，日本"
-          },
-          {
-            "v": "",
             "name": "Kuno Kuheiji Honten Terroir Kurodasho Fukuchi, Hyogo, Japan",
             "price": "$1,930",
             "section": "Hyogo",
@@ -6507,15 +6455,7 @@ window.WINE_DATA = [
       },
       {
         "name": "Niigata",
-        "items": [
-          {
-            "v": "",
-            "name": "Dassai 23 Junmai Daiginjo (half bottle), Niigata, Japan",
-            "price": "$780",
-            "section": "Niigata",
-            "nameZh": "獺祭二十三，純米大吟釀（半瓶裝），新潟，日本"
-          }
-        ],
+        "items": [],
         "nameZh": "新潟"
       }
     ],

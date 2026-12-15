@@ -18,7 +18,7 @@
     updateHomeScreenDisplay();
   </script>
   <title>Tin Lung Heen Master Wine List</title>
-  <link rel="stylesheet" href="css/style.css?v=catalogue-name-help-1" />
+  <link rel="stylesheet" href="css/style.css?v=catalogue-audit-1" />
   <link rel="stylesheet" href="css/manager-terminal.css?v=featured-layout-1" />
   <link rel="stylesheet" href="css/guest-themes.css?v=5" />
 
@@ -45,13 +45,15 @@
       <div class="welcome-identity">
         <img class="welcome-logo" src="images/tin-lung-heen-logo.png" alt="Tin Lung Heen">
         <div class="welcome-subtitle">Master Wine List</div>
+        <div class="welcome-invitation">Tap to explore · <span lang="zh-Hant-HK">輕觸瀏覽</span></div>
       </div>
       <div class="welcome-credit">By Your Sommelier Team<br><strong>Benson, Marco and Jin</strong></div>
     </div>
   </div>
 
   <div class="app">
-    <aside class="side">
+    <aside id="wine-index" class="side">
+      <button id="index-close" class="index-close" type="button">Close index</button>
       <div class="sidebar-identity">
         <div id="brand-name" class="brand">Tin Lung Heen</div>
         <h1><span id="guest-wine-list-title" class="wine-list-title">Master Wine List</span><button id="wine-list-title" class="wine-list-title" type="button" aria-haspopup="dialog" hidden>Master Wine List</button></h1>
@@ -59,6 +61,7 @@
       </div>
       <nav id="nav" class="nav"></nav>
     </aside>
+    <button id="index-backdrop" type="button" aria-label="Close wine index" tabindex="-1" hidden></button>
     <button id="nav-toggle" class="nav-toggle" type="button" aria-controls="nav" aria-expanded="true" aria-label="Hide navigation" title="Hide navigation"><span aria-hidden="true">‹</span></button>
     <section class="shell">
       <header class="status">
@@ -68,16 +71,20 @@
             <input id="q" class="search" type="search" placeholder="Search Wines (by producer, vintage or region)" aria-label="Search Wines (by producer, vintage or region)" />
           </div>
           <div class="toolbar-actions">
+            <button id="portrait-index" type="button" aria-controls="wine-index" aria-expanded="false">Index</button>
+            <button id="guest-shortlist-toggle" type="button" aria-haspopup="dialog" aria-controls="guest-shortlist" hidden></button>
             <button id="fullscreen-toggle" class="fullscreen-toggle" type="button" aria-label="Enter fullscreen" title="Enter fullscreen" aria-pressed="false" hidden><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 3H3v5m13-5h5v5M3 16v5h5m8 0h5v-5"/></svg></button>
           </div>
         </div>
         <span id="meta" class="meta"></span>
+        <span id="guest-save-notice" role="status"></span>
       </header>
       <main id="main" class="main"></main>
     </section>
     <nav id="page-strip" class="page-strip" aria-label="Wine list pages" hidden></nav>
   </div>
   <dialog id="wine-overview" aria-labelledby="wine-overview-title"></dialog>
+  <dialog id="guest-shortlist" aria-labelledby="guest-shortlist-title"></dialog>
   <dialog id="guest-theme-dialog" class="catalogue-dialog" aria-labelledby="guest-theme-title"></dialog>
   <dialog id="guest-layout-dialog" class="catalogue-dialog" aria-labelledby="guest-layout-title"></dialog>
 <div id="site-disabled" class="site-disabled-overlay" hidden> <div class="site-disabled-card"> <div class="site-disabled-brand"> Tin Lung Heen </div> <h2 class="site-disabled-title"> This Installation Has Been Disabled </h2> <p class="site-disabled-message"> Please contact management. </p> </div> </div>
@@ -95,10 +102,10 @@
   <script defer src="https://www.gstatic.com/firebasejs/12.4.0/firebase-app-compat.js"></script>
   <script defer src="https://www.gstatic.com/firebasejs/12.4.0/firebase-auth-compat.js"></script>
   <script defer src="https://www.gstatic.com/firebasejs/12.4.0/firebase-database-compat.js"></script>
-  <script defer src="data/wines.js?v=catalogue-20261208"></script>
+  <script defer src="data/wines.js?v=seasonal-visibility-1"></script>
   <script defer src="js/catalogue.js?v=manager-pdf-1"></script>
   <script defer src="js/guest-theme.js?v=3"></script>
-  <script defer src="js/guest-layout.js?v=featured-layout-1"></script>
-  <script defer src="js/app.js?v=catalogue-name-help-1"></script>
+  <script defer src="js/guest-layout.js?v=seasonal-visibility-1"></script>
+  <script defer src="js/app.js?v=seasonal-visibility-1"></script>
 </body>
 </html>

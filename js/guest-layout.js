@@ -43,15 +43,15 @@ function createGuestLayout({categories,itemKey,title,text,escape,isStaff,canPubl
   let firstSync=published==='default';
 
   function rows(value,source=categories(),removed=[]){
-    const ids=new Set(source.map(category=>category.id));
+    const remaining=new Map(source.map(category=>[category.id,category]));
     const ordered=[];
     if(value!=='default'){
       for(const token of value.split(',')){
         const hidden=token.startsWith('-'),id=hidden?token.slice(1):token;
-        if(ids.delete(id))ordered.push({id,hidden});
+        if(remaining.delete(id))ordered.push({id,hidden});
       }
     }
-    ordered.push(...[...ids].map(id=>({id,hidden:false})));
+    ordered.push(...[...remaining.values()].map(({id,guestHiddenByDefault})=>({id,hidden:guestHiddenByDefault===true})));
     const deleted=new Set(removed);
     ordered.forEach(row=>{row.removed=deleted.has(row.id);});
     if(ordered.length&&ordered.every(row=>row.hidden||row.removed))throw new Error('Keep at least one category visible.');

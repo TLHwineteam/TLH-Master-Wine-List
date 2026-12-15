@@ -933,7 +933,7 @@ html:not(.manager-mode) .main .section h3{color:var(--reading-ink);border-color:
 html:not(.manager-mode) .main .wine{container-type:inline-size;margin:0;border:0;border-bottom:1px solid var(--reading-rule);border-radius:0}
 html:not(.manager-mode) .main .wine:not(.marked){background:var(--reading-paper)}
 html:not(.manager-mode) .wine .row{
-  grid-template-columns:3.5rem minmax(0,1fr) minmax(8.5rem,32%);
+  grid-template-columns:minmax(3.5rem,max-content) minmax(0,1fr) minmax(8.5rem,32%);
   gap:5px 12px;padding:14px 12px;color:var(--reading-ink)
 }
 html:not(.manager-mode) .wine .v{grid-area:1/1}
@@ -941,6 +941,7 @@ html:not(.manager-mode) .wine .vintage{
   padding:0;background:none;color:var(--reading-secondary);font-size:.8em;
   white-space:normal;overflow-wrap:anywhere
 }
+html:not(.manager-mode) .wine .vintage-pair{white-space:nowrap;overflow-wrap:normal}
 html:not(.manager-mode) .wine .name{grid-area:1/2;font-weight:700}
 html:not(.manager-mode) .main :is(.wine,.wotm-summary) .english-name{color:var(--reading-secondary);font-size:.94em}
 html:not(.manager-mode) .wine .price{
@@ -952,8 +953,61 @@ html:not(.manager-mode) .wine .price{
 .guest-price-amount{white-space:nowrap;font-weight:750}
 html:not(.manager-mode) .wotm-summary :is(.wotm-vintage,.wotm-prices){color:var(--reading-ink)}
 @container (max-width:350px){
-  html:not(.manager-mode) .wine .row{grid-template-columns:2.9rem minmax(0,1fr);padding-inline:10px}
+  html:not(.manager-mode) .wine .row{grid-template-columns:minmax(2.9rem,max-content) minmax(0,1fr);padding-inline:10px}
   html:not(.manager-mode) .wine .price{grid-area:2/2;text-align:left}
 }
-html.phone-reading-layout:not(.manager-mode) .wine .row{grid-template-columns:2.9rem minmax(0,1fr);padding-inline:10px}
+html.phone-reading-layout:not(.manager-mode) .wine .row{grid-template-columns:minmax(2.9rem,max-content) minmax(0,1fr);padding-inline:10px}
 html.phone-reading-layout:not(.manager-mode) .wine .price{grid-area:2/2;text-align:left}
+
+.welcome-invitation{margin-top:14px;color:#625442;font-size:clamp(12px,1.8vw,16px);letter-spacing:.04em}
+html:not(.manager-mode) .wine{cursor:auto}
+html:not(.manager-mode) .wine .vintage{font-size:.92em;color:var(--reading-ink);font-variant-numeric:tabular-nums}
+.guest-wine-title,.guest-wine-region{display:block}
+.guest-wine-region,.guest-price-line{font-weight:400}
+.guest-wine-region{margin-top:3px;color:var(--reading-secondary);font-size:.85em}
+html:not(.manager-mode) .main .wine .english-name{font-size:.84em;font-weight:400;line-height:1.35}
+html:not(.manager-mode) .wine .price{font-variant-numeric:tabular-nums}
+.hero .search-service-charge{margin-top:.7em;color:var(--muted);font-size:.8em}
+#portrait-index,.index-close,.nav .index-view-all,#index-backdrop{display:none}
+#guest-shortlist-toggle[hidden],#guest-save-notice:empty{display:none}
+.guest-save,#guest-shortlist-toggle,#portrait-index,.index-close,#guest-shortlist button{
+  min-width:44px;min-height:44px;padding:4px 9px;border:1px solid #b68735;border-radius:7px;
+  background:#fffaf0;color:#69481e;font-size:13px;font-weight:700;cursor:pointer
+}
+.guest-save{margin-top:4px}
+.guest-save[aria-pressed=true]{background:#f4e3bf;color:#382911}
+.wotm-summary .guest-save{display:block;margin:10px auto 0}
+.guest-save:focus-visible,#guest-shortlist-toggle:focus-visible,#portrait-index:focus-visible,
+.index-close:focus-visible,#guest-shortlist button:focus-visible{outline:2px solid #b68735;outline-offset:2px}
+#guest-save-notice{order:10;flex:0 0 100%;text-align:right;font-size:13px}
+#guest-shortlist{
+  width:min(580px,calc(100% - 24px));max-height:calc(100dvh - 24px);padding:20px;
+  color:#221d18;background:#fffcf5;border:1px solid #b68735;border-radius:15px
+}
+#guest-shortlist::backdrop{background:rgba(23,20,17,.5)}
+.guest-shortlist-header,#guest-shortlist li{display:flex;align-items:start;gap:12px;justify-content:space-between}
+.guest-shortlist-header h2{flex:1;margin:4px 0;font:500 26px/1.2 Georgia,serif}
+#guest-shortlist p,#guest-shortlist li{font-size:.85em;line-height:1.45}
+#guest-shortlist ul{list-style:none;padding:0;margin:0}
+#guest-shortlist li{border-top:1px solid #d9cebb;padding:12px 0}
+#guest-shortlist li div{min-width:0;overflow-wrap:anywhere}
+#guest-shortlist button{flex:none}
+@media(max-width:600px){
+  #guest-shortlist-toggle{padding-inline:5px;font-size:11px}
+}
+@media (min-width:601px) and (max-width:1100px) and (orientation:portrait){
+  html:not(.manager-mode) .app{grid-template-columns:minmax(0,1fr)}
+  html:not(.manager-mode) .shell{grid-column:1}
+  html:not(.manager-mode) .side{z-index:42;width:min(355px,85vw);visibility:hidden;transform:translateX(-100%)}
+  html:not(.manager-mode) .index-open .side{visibility:visible;transform:none}
+  html:not(.manager-mode) .nav-toggle{display:none}
+  html:not(.manager-mode) #portrait-index,html:not(.manager-mode) .index-close{display:inline-block}
+  .portrait-index-location{display:block;max-width:9ch;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:10px;font-weight:400}
+  html:not(.manager-mode) .index-close{display:block;margin:0 0 12px auto}
+  html:not(.manager-mode) .nav .index-view-all{display:block;min-height:44px;color:#f2d18a;text-align:center}
+  html:not(.manager-mode) .nav .navsub{min-height:44px}
+  html:not(.manager-mode) #index-backdrop:not([hidden]){
+    display:block;position:fixed;inset:0;z-index:41;border:0;background:rgba(23,20,17,.44)
+  }
+  html:not(.manager-mode) .navigation-hidden .main{padding-inline:18px;padding-bottom:58px}
+}
