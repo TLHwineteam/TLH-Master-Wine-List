@@ -153,33 +153,9 @@ function updateNavigationToggle(){
   navToggle.title=label;
   navToggle.querySelector('span').textContent=hidden?'›':'‹';
   document.body.classList.toggle('navigation-hidden',hidden);
-  setPageTouchListeners(hidden&&!usePortraitIndex());
+  setPageTouchListeners(hidden);
   renderPageStrip();
 }
-const portraitTablet=matchMedia('(min-width:601px) and (max-width:1100px) and (orientation:portrait)');
-const portraitIndex=document.querySelector('#portrait-index');
-const indexBackdrop=document.querySelector('#index-backdrop');
-const indexClose=document.querySelector('#index-close');
-function usePortraitIndex(){return portraitTablet.matches&&!document.documentElement.classList.contains('manager-mode');}
-function setPortraitIndex(open,restoreFocus=false){
-  open=open&&usePortraitIndex();
-  document.body.classList.toggle('index-open',open);
-  portraitIndex.setAttribute('aria-expanded',String(open));
-  indexBackdrop.hidden=!open;
-  nav.closest('.side').inert=usePortraitIndex()&&!open;
-  document.querySelector('.shell').inert=open;
-  if(open){
-    const active=nav.querySelector('.navsub.active,.navcat.active')||nav.querySelector('.navcat');
-    active?.focus({preventScroll:true});
-    active?.scrollIntoView({block:'nearest'});
-  }else if(restoreFocus&&usePortraitIndex())portraitIndex.focus({preventScroll:true});
-}
-portraitIndex.onclick=()=>setPortraitIndex(!document.body.classList.contains('index-open'),true);
-indexBackdrop.onclick=indexClose.onclick=()=>setPortraitIndex(false,true);
-document.addEventListener('keydown',event=>{
-  if(event.key==='Escape'&&document.body.classList.contains('index-open'))setPortraitIndex(false,true);
-});
-portraitTablet.addEventListener('change',()=>{setPortraitIndex(false);updateNavigationToggle();});
 navToggle.addEventListener('click',()=>{navigationHidden=!navigationHidden;localStorage.setItem(NAVIGATION_HIDDEN_STORAGE_KEY,String(navigationHidden));updateNavigationToggle();});
 let lang=localStorage.getItem('wineListLanguage')==='zh'?'zh':'en';
 const searchCapsule=q.closest('.search-capsule');
@@ -335,7 +311,7 @@ function updateStaffUI(){
     if(!unlocked&&overviewDialog.open)overviewDialog.close();
     updateCatalogueUI();
     if(!unlocked&&catalogueDialog.open)catalogueDialog.close();
-    if(changed){setPortraitIndex(false);updateNavigationToggle();refreshGuestLayout();}
+    if(changed){updateNavigationToggle();refreshGuestLayout();}
   }
 }
 async function lockStaffMode(){
@@ -883,7 +859,6 @@ function navigateToCategory(category,swipeDirection=0){
   activeGroup=null;
   openCat=navChildren(category).length?category.id:'';
   q.value='';
-  if(document.body.classList.contains('index-open'))setPortraitIndex(false,true);
   navR();
   render();
   if(swipeDirection){
@@ -901,13 +876,12 @@ function navigateToSubcategory(category,group){
   openCat=current;
   activeGroup=group.name;
   q.value='';
-  if(document.body.classList.contains('index-open'))setPortraitIndex(false,true);
   navR();
   render();
   window.scrollTo({top:0,behavior:'smooth'});
 }
 function renderPageStrip(){
-  const show=navigationHidden&&!usePortraitIndex()&&!q.value.trim();
+  const show=navigationHidden&&!q.value.trim();
   pageStrip.hidden=!show;
   // Language setup runs before category groups and popup controls are initialized.
   if(!pageNavigationReady)return;
@@ -1030,7 +1004,7 @@ function setPageTouchListeners(enabled){
   }
 }
 main.addEventListener('pointerdown',event=>{
-  if(!navigationHidden||usePortraitIndex()||event.pointerType==='mouse'||event.pointerType==='touch'||event.target.closest('button,input,a,select,textarea,.navigation-wheel,.heading-sphere'))return;
+  if(!navigationHidden||event.pointerType==='mouse'||event.pointerType==='touch'||event.target.closest('button,input,a,select,textarea,.navigation-wheel,.heading-sphere'))return;
   pageSwipeStart={x:event.clientX,y:event.clientY,axis:null,source:'pointer'};
 });
 main.addEventListener('pointermove',event=>{
@@ -1044,7 +1018,7 @@ main.addEventListener('pointercancel',()=>{
 });
 let pageWheelDelta=0,pageWheelTimer=null,pageWheelHandled=false;
 main.addEventListener('wheel',event=>{
-  if(!navigationHidden||usePortraitIndex()||event.ctrlKey||Math.abs(event.deltaX)<3||Math.abs(event.deltaX)<Math.abs(event.deltaY)*1.05)return;
+  if(!navigationHidden||event.ctrlKey||Math.abs(event.deltaX)<3||Math.abs(event.deltaX)<Math.abs(event.deltaY)*1.05)return;
   event.preventDefault();
   clearTimeout(pageWheelTimer);
   if(!pageWheelHandled){
@@ -1062,32 +1036,17 @@ main.addEventListener('wheel',event=>{
 },{passive:false});
 function navR(){
  reconcileCurrentCategory(pageCategories());
- const currentCategory=pageCategories().find(category=>category.id===current);
- const currentGroup=currentCategory&&navChildren(currentCategory).find(group=>group.name===activeGroup);
- const indexLabel=catalogueText('Index','目錄');
- const location=currentGroup?pick(currentGroup,'name'):currentCategory?categoryTitle(currentCategory):'';
- portraitIndex.innerHTML=`${indexLabel}<span class="portrait-index-location">${esc(location)}</span>`;
- portraitIndex.setAttribute('aria-label',location?`${indexLabel} · ${location}`:indexLabel);
- indexClose.textContent=catalogueText('Close wine index','關閉酒單目錄');
- indexBackdrop.setAttribute('aria-label',indexClose.textContent);
  const featuredCategories=CATEGORY_NAV_ORDER.slice(0,5);
  nav.innerHTML=navigationCategories().map(c=>{
   const kids=navChildren(c),has=kids.length>0,open=has&&c.id===openCat;
   const featured=featuredCategories.includes(c.id),label=`<span>${esc(categoryTitle(c))}</span>`;
-  return `<div class="navgroup"><button data-cat="${c.id}" class="navcat ${featured?'nav-featured':''} ${c.id===current&&!activeGroup?'active':''}" aria-current="${c.id===current&&!activeGroup?'page':'false'}" ${has?`aria-expanded="${open}"`:''}>${label}${has?`<span class="chev">${open?'−':'+'}</span>`:''}</button>${has?`<div class="subnav ${open?'show':''}"><button type="button" class="index-view-all" data-category="${esc(c.id)}">${catalogueText('View full section','瀏覽此分類全部酒款')}</button>${kids.map(g=>`<button class="navsub ${c.id===current&&activeGroup===g.name?'active':''}" aria-current="${c.id===current&&activeGroup===g.name?'page':'false'}" data-cat="${c.id}" data-group="${esc(g.name)}">${esc(pick(g,'name'))}</button>`).join('')}</div>`:''}</div>`
+  return `<div class="navgroup"><button data-cat="${c.id}" class="navcat ${featured?'nav-featured':''} ${c.id===current&&!activeGroup?'active':''}" aria-current="${c.id===current&&!activeGroup?'page':'false'}" ${has?`aria-expanded="${open}"`:''}>${label}${has?`<span class="chev">${open?'−':'+'}</span>`:''}</button>${has?`<div class="subnav ${open?'show':''}">${kids.map(g=>`<button class="navsub ${c.id===current&&activeGroup===g.name?'active':''}" aria-current="${c.id===current&&activeGroup===g.name?'page':'false'}" data-cat="${c.id}" data-group="${esc(g.name)}">${esc(pick(g,'name'))}</button>`).join('')}</div>`:''}</div>`
  }).join('');
  nav.querySelectorAll('.navcat').forEach(btn=>btn.onclick=()=>{
    const id=btn.dataset.cat,c=navigationCategories().find(x=>x.id===id);if(!c)return;
    const has=navChildren(c).length>0;
-   if(usePortraitIndex()&&has){
-     openCat=openCat===id?'':id;navR();
-     nav.querySelector(`.navcat[data-cat="${CSS.escape(id)}"]`)?.focus({preventScroll:true});
-     return;
-   }
-   if(usePortraitIndex()){navigateToCategory(c);return;}
    current=id;activeGroup=null;q.value='';openCat=has?(openCat===id?'':id):'';navR();render();scrollTo({top:0,behavior:'smooth'});
  });
- nav.querySelectorAll('.index-view-all').forEach(button=>button.onclick=()=>navigateToCategory(pageCategories().find(category=>category.id===button.dataset.category)));
  nav.querySelectorAll('.navsub').forEach(btn=>btn.onclick=()=>{
     const category=pageCategories().find(c=>c.id===btn.dataset.cat);
     navigateToSubcategory(category,navChildren(category).find(group=>group.name===btn.dataset.group));
@@ -1734,40 +1693,13 @@ function guestPriceLines(entries){
     return details?`${price} · ${details}`:price;
   });
 }
-const guestSupportingRegions=new Set([
-  ...wineRegionWords,'united states','united kingdom','new zealand','south africa','hong kong','taiwan','bulgaria','hungary',
-  'cote de beaune','cote de nuits','cote chalonnaise','maconnais','saint estephe','saint emilion','saint julien',
-  'pessac leognan','haut medoc','graves','mareuil sur ay premier cru','west sussex',
-  'loire valley','rhone valley','northern rhone','southern rhone',
-  'napa valley','russian river valley','alexander valley','sonoma county','marlborough','central otago',
-  'yarra valley','margaret river','barossa valley','mclaren vale','south australia','maipo valley',
-  'piemonte','toscana','sicilia','sardegna','lombardia','lombardy','friuli venezia giulia','trentino alto adige',
-  'campania','abruzzo','marche','valle daosta','lazio','mosel','rheingau','rheinhessen','bavaria',
-  'navarra','ribera del duero','jerez','madeira','yamanashi','hyogo','shandong','xinjiang'
-]);
-function guestEnglishName(name){
-  const parts=name.split(/,\s*/).filter((part,index,all)=>{
-    const key=guestSearchText(part);
-    return !index||!guestSupportingRegions.has(key)||guestSearchText(all[index-1])!==key;
-  });
-  const region=[];
-  while(parts.length>1&&guestSupportingRegions.has(guestSearchText(parts.at(-1))))region.unshift(parts.pop());
-  const seen=new Set();
-  const supporting=region.filter(value=>{
-    const key=guestSearchText(value);
-    if(seen.has(key))return false;
-    seen.add(key);return true;
-  });
-  return `<span class="guest-wine-title">${esc(parts.join(', '))}</span>${supporting.length
-    ?`<span class="guest-wine-region">${esc(supporting.join(', '))}</span>`:''}`;
-}
 function card(x,category,section,offers){
   const staff=staffUnlocked();
   const key=wineKey(x),sold=Boolean(x.catalogueHidden),name=pick(x,'name'),price=pick(x,'price');
   const guestKey=staff?'':guestWineIdentity(x,category);
-  const displayName=lang==='zh'&&x.nameZh?`<span class="primary-name">${esc(x.nameZh)}</span><span class="english-name" lang="en">${esc(x.name)}</span>`:staff?esc(name):guestEnglishName(name);
-    const vintage=String(x.v??'').trim();
-    const pairedVintage=/^\d{4}\/\d{4}$/.test(vintage);
+  const displayName=lang==='zh'&&x.nameZh?`<span class="primary-name">${esc(x.nameZh)}</span><span class="english-name" lang="en">${esc(x.name)}</span>`:esc(name);
+  const vintage=String(x.v??'').trim();
+  const pairedVintage=/^\d{4}\/\d{4}$/.test(vintage);
   const ingredients=[x.ingredients,lang==='zh'?x.ingredientsZh:null].filter(Boolean).map((value,index)=>`<span class="ingredients${index?' ingredients-zh':''}">${esc(value)}</span>`).join('');
   return `<article class="wine ${sold?'sold-out':''}" data-wine-key="${esc(key)}" data-category="${esc(category.id)}" data-type="${esc(wineType(section.name,category.title,x))}" data-v="${esc(x.v)}" data-name="${esc(name)}" data-price="${esc(price)}" ${staff?`tabindex="0" role="button" aria-label="${catalogueText('Double-tap to select this wine','連按兩次以標記此酒')}"`:''}>
     <div class="row">
@@ -1876,7 +1808,6 @@ setupCatalogueUI();
 catalogueUIReady=true;
 updateCatalogueUI();
 if(!staffUnlocked()&&guestLayout.custom())current=pageCategories()[0]?.id;
-setPortraitIndex(false);
 navR();
 render();
 loadUpdatedDate();

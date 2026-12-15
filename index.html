@@ -18,7 +18,7 @@
     updateHomeScreenDisplay();
   </script>
   <title>Tin Lung Heen Master Wine List</title>
-  <link rel="stylesheet" href="css/style.css?v=catalogue-audit-1" />
+  <link rel="stylesheet" href="css/style.css?v=classic-navigation-1" />
   <link rel="stylesheet" href="css/manager-terminal.css?v=featured-layout-1" />
   <link rel="stylesheet" href="css/guest-themes.css?v=5" />
 
@@ -52,8 +52,7 @@
   </div>
 
   <div class="app">
-    <aside id="wine-index" class="side">
-      <button id="index-close" class="index-close" type="button">Close index</button>
+    <aside class="side">
       <div class="sidebar-identity">
         <div id="brand-name" class="brand">Tin Lung Heen</div>
         <h1><span id="guest-wine-list-title" class="wine-list-title">Master Wine List</span><button id="wine-list-title" class="wine-list-title" type="button" aria-haspopup="dialog" hidden>Master Wine List</button></h1>
@@ -61,7 +60,6 @@
       </div>
       <nav id="nav" class="nav"></nav>
     </aside>
-    <button id="index-backdrop" type="button" aria-label="Close wine index" tabindex="-1" hidden></button>
     <button id="nav-toggle" class="nav-toggle" type="button" aria-controls="nav" aria-expanded="true" aria-label="Hide navigation" title="Hide navigation"><span aria-hidden="true">‹</span></button>
     <section class="shell">
       <header class="status">
@@ -71,7 +69,6 @@
             <input id="q" class="search" type="search" placeholder="Search Wines (by producer, vintage or region)" aria-label="Search Wines (by producer, vintage or region)" />
           </div>
           <div class="toolbar-actions">
-            <button id="portrait-index" type="button" aria-controls="wine-index" aria-expanded="false">Index</button>
             <button id="guest-shortlist-toggle" type="button" aria-haspopup="dialog" aria-controls="guest-shortlist" hidden></button>
             <button id="fullscreen-toggle" class="fullscreen-toggle" type="button" aria-label="Enter fullscreen" title="Enter fullscreen" aria-pressed="false" hidden><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 3H3v5m13-5h5v5M3 16v5h5m8 0h5v-5"/></svg></button>
           </div>
@@ -106,6 +103,6 @@
   <script defer src="js/catalogue.js?v=manager-pdf-1"></script>
   <script defer src="js/guest-theme.js?v=3"></script>
   <script defer src="js/guest-layout.js?v=seasonal-visibility-1"></script>
-  <script defer src="js/app.js?v=seasonal-visibility-1"></script>
+  <script defer src="js/app.js?v=classic-navigation-1"></script>
 </body>
 </html>
