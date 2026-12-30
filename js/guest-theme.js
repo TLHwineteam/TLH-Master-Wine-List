@@ -1,6 +1,6 @@
 function createGuestTheme({main,text,isStaff,canPublish,publish}){
   const themes={
-    default:{name:['Default','預設'],detail:['The original gold and ivory wine list.','原有金色與象牙白酒單。']},
+    default:{name:['Default','預設'],detail:['Ivory pages, burgundy accents and black navigation.','象牙白酒單、酒紅色點綴與黑色導覽。']},
     christmas:{name:['Christmas','聖誕節'],detail:['Evergreen, champagne gold and softly falling snow.','常青松枝、香檳金與飄雪。'],
       greeting:['Christmas at Tin Lung Heen','天龍軒 · 聖誕佳節']},
     'lunar-new-year':{name:['Chinese New Year','農曆新年'],detail:['Lacquer red, gold lanterns and warm ivory.','漆紅、金色燈籠與暖象牙白。'],

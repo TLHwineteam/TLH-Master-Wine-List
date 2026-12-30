@@ -12,7 +12,7 @@ async function bytes(url,options){
 self.onmessage=async({data:{categories}})=>{
   try{
     const wheelRequest=bytes(reportlab,{integrity:reportlabIntegrity});
-    const assets=Promise.all(['tools/generate_wine_list_pdf.py?v=5','fonts/noto-serif-tc/Regular.ttf',
+    const assets=Promise.all(['tools/generate_wine_list_pdf.py?v=9','fonts/noto-serif-tc/Regular.ttf',
       'images/tin-lung-heen-logo.png'].map(path=>bytes('../'+path)));
     const startRuntime=async()=>{
       importScripts(runtime+'pyodide.js');

@@ -17,8 +17,8 @@ class SherryEntryTests(unittest.TestCase):
             for item in section["items"]
         ]
         expected = {
-            "Ximenez Spinola PX Muy Viejo Solera, Jerez, Spain": ("1918", "$2,380"),
-            "Ximenez-Spinola PX Old Harvest Solera, Jerez, Spain": ("1964", "$1,380"),
+            "Ximénez-Spínola PX Muy Viejo Solera, Jerez, Spain": ("1918", "$2,380"),
+            "Ximénez-Spínola PX Old Harvest Solera, Jerez, Spain": ("1964", "$1,380"),
         }
         by_name = {item["name"]: item for item in items}
         for name, (solera, bottle_price) in expected.items():

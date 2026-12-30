@@ -152,23 +152,23 @@ window.runHomeScreenTests=async()=>{
     const band=getComputedStyle(backdrop);
     assert(band.height==='24px'&&band.position==='fixed'&&band.pointerEvents==='none',
       'Only the actual safe area is painted, without intercepting touches');
-    assert(band.backgroundColor==='rgb(23, 20, 17)'&&band.animationName==='none',
+    assert(band.backgroundColor==='rgb(25, 22, 25)'&&band.animationName==='none',
       'Customer status area matches the dark sidebar without added animation');
     assert(getComputedStyle(document.body).paddingTop==='24px'
       &&getComputedStyle(document.querySelector('.app')).paddingTop==='0px',
       'The body reserves the safe area exactly once, before the app background starts');
     assert(getComputedStyle(root).backgroundColor===band.backgroundColor
       &&getComputedStyle(document.body).backgroundColor===band.backgroundColor
-      &&getComputedStyle(document.querySelector('.app')).backgroundColor==='rgb(243, 240, 233)',
+      &&getComputedStyle(document.querySelector('.app')).backgroundColor==='rgb(240, 233, 221)',
       'Root and body provide a dark fallback while the customer catalogue keeps its paper colour');
     assert(getComputedStyle(status).backgroundColor===band.backgroundColor
       &&getComputedStyle(status).backgroundImage==='none'&&getComputedStyle(status).backdropFilter==='none',
       'Customer toolbar and system backdrop form a continuous opaque charcoal surface');
-    assert(getComputedStyle(langToggle).backgroundColor==='rgb(41, 36, 31)'
-      &&getComputedStyle(langToggle).color==='rgb(230, 196, 119)'
+    assert(getComputedStyle(langToggle).backgroundColor==='rgb(40, 35, 38)'
+      &&getComputedStyle(langToggle).color==='rgb(248, 242, 231)'
       &&getComputedStyle(q).backgroundColor===getComputedStyle(langToggle).backgroundColor
-      &&getComputedStyle(meta).color==='rgb(212, 198, 175)',
-      'Toolbar buttons and search share the dark palette with readable gold and cream text');
+      &&getComputedStyle(meta).color==='rgb(248, 242, 231)',
+      'Toolbar buttons and search share the dark palette with readable ivory text');
     const compact=document.documentElement.classList.contains('phone-compact-text');
     assert((!compact||!phoneFontButton.hidden)&&(!tabletDevice||phoneFontButton.hidden)
       &&parseFloat(getComputedStyle(document.body).fontSize)===(compact?16:20),

@@ -1,4 +1,41 @@
 /* On a fresh local app page without Firebase, await runGuestThemeTests(). */
+window.runGuestPaletteChecks=()=>{
+  const root=document.documentElement;
+  const previousTheme=root.dataset.guestTheme;
+  const color=(selector,property='backgroundColor')=>getComputedStyle(document.querySelector(selector))[property];
+  const assert=(condition,message)=>{if(!condition)throw new Error(message);};
+  const ivory='rgb(248, 242, 231)',burgundy='rgb(93, 27, 46)',black='rgb(25, 22, 25)';
+  const welcome=document.querySelector('.welcome-cover');
+  try{
+    assert(color('.wotm-guest-page')===ivory,'The featured page uses the ivory reading surface');
+    assert(color('.navcat.active')===burgundy&&color('.navcat.active','color')===ivory&&color('.side')===black,
+      'Selected categories have ivory text on burgundy and sit within black navigation');
+    welcome.click();
+    q.value='Cos d’Estournel';render();
+    assert(color('.wine')===ivory&&color('.hero')===ivory,'Search results share the feature’s ivory surface');
+    q.focus();
+    assert(color('.status .search','outlineColor')===burgundy,'Search focus is burgundy against ivory');
+    root.classList.add('home-screen');
+    assert(color('.status')===black&&color('#home-screen-status')===black,'The installed app toolbar blends into the black safe area');
+    assert(color('.status .lang-toggle','color')===ivory,'Installed toolbar controls retain light text');
+    assert(color('.status .search','outlineColor')==='rgb(228, 168, 183)','Search focus lightens against the installed toolbar');
+    root.classList.remove('home-screen');
+    const themedSidebars=['christmas','lunar-new-year'].map(theme=>{
+      root.dataset.guestTheme=theme;
+      return color('.side');
+    });
+    assert(new Set([black,...themedSidebars]).size===3,'Both seasonal sidebars retain their own colors');
+    root.dataset.guestTheme='default';
+    root.classList.add('manager-mode');
+    assert(color('.side')!==black,'The default guest palette does not style Manager Mode');
+    return 'Guest palette checks passed';
+  }finally{
+    root.classList.remove('home-screen','manager-mode');
+    root.dataset.guestTheme=previousTheme;
+    q.blur();q.value='';render();
+  }
+};
+
 window.runGuestThemeTests=async()=>{
   const checks=[];
   const assert=(condition,message)=>{if(!condition)throw new Error(message);checks.push(message);};

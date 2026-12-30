@@ -9,8 +9,8 @@ from pypdf import PdfReader
 from reportlab.platypus import Spacer
 
 from generate_wine_list_pdf import (
-    CatalogueRow, WineDataError, build_pdf, first_feature, load_wine_data,
-    paginate_catalogue, register_fonts,
+    CatalogueRow, WineDataError, build_pdf, catalogue_groups, category_rows, first_feature,
+    load_wine_data, paginate_catalogue, paragraph_styles, register_fonts, standalone_guest_catalogue,
 )
 
 
@@ -76,6 +76,44 @@ class CataloguePDFTests(unittest.TestCase):
             for category in data
         ))
 
+    def test_collection_listings_are_printed_under_champagne(self):
+        root = Path(__file__).resolve().parents[1]
+        data = load_wine_data(root / "data" / "wines.js")
+        collection = next(category for category in data if category.get("mergeInto") == "c11")
+        champagne = next(category for category in data if category["id"] == "c11")
+        _, master = catalogue_groups(standalone_guest_catalogue(data))
+
+        self.assertNotIn(collection["id"], [category["id"] for category in master])
+        self.assertEqual(master[0]["id"], "c11")
+        self.assertEqual([section["name"] for section in master[0]["sections"]],
+                         [section["name"] for section in champagne["sections"]])
+        added = {section["name"]: section["items"][len(original["items"]):]
+                 for section, original in zip(master[0]["sections"], champagne["sections"])}
+        self.assertCountEqual([item["name"] + item["v"] for wines in added.values() for item in wines],
+                              [item["name"] + item["v"] for section in collection["sections"]
+                               for item in section["items"]])
+        self.assertEqual({name: len(items) for name, items in added.items() if items},
+                         {"Non-Vintage": 3, "Vintage": 11, "Rose": 5, "Blanc de Blancs": 3})
+        for label, name in (("Grande Cuvée 172", "Non-Vintage"), ("Krug, Vintage", "Vintage"),
+                            ("Rosé 27", "Rose"), ("Clos du Mesnil", "Blanc de Blancs")):
+            with self.subTest(wine=label):
+                self.assertTrue(any(label in item["name"] for item in added[name]))
+
+    def test_regional_index_anchors_follow_the_first_populated_section(self):
+        wine = {"name": "Test wine", "price": "$100", "v": "2024"}
+        category = {
+            "id": "c14", "title": "White Wines - France",
+            "regionalNavigation": [{"name": "Burgundy", "nameZh": "勃艮第",
+                                    "sections": ["Chablis", "Meursault", "Santenay"]}],
+            "sections": [{"name": "Chablis", "items": []},
+                         {"name": "Meursault", "items": [wine]},
+                         {"name": "Santenay", "items": [wine]}],
+        }
+        rows = category_rows(category, paragraph_styles(register_fonts(None)), True)
+        self.assertEqual([(flow.toc_level, flow.toc_text) for row in rows
+                          for flow in row.flowables if hasattr(flow, "toc_level")],
+                         [(0, "White Wines - France"), (1, "Burgundy"),
+                          (2, "Meursault"), (2, "Santenay")])
 
     def test_pagination_moves_rows_to_avoid_a_sparse_tail(self):
         rows = [CatalogueRow([Spacer(1, 10)]) for _ in range(7)]

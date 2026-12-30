@@ -1,4 +1,37 @@
 /* Load in the app preview, then runWineEntryUITests(). No database writes. */
+window.runGrowerHeadingChecks=(assert=(value,message)=>{if(!value)throw new Error(message);})=>{
+  for(const [language,champagne,growerSparkling,white] of [
+    ['en','Champagne','Grower Sparkling','White'],
+    ['zh','香檳','小農氣泡酒','白葡萄酒']
+  ]){
+    lang=language;updateLanguageUI();openCat='';navR();
+    const category=nav.querySelector('.navcat[data-cat="c2"]');
+    if(language==='en')assert(category.querySelector('span').textContent==='Wine By The Glass',
+      'The English navigation uses the requested Wine By The Glass spelling');
+    category.click();
+    const buttons=()=>[...nav.querySelectorAll('.navsub[data-cat="c2"]')];
+    assert(buttons().slice(0,3).map(button=>button.textContent).join('|')===[champagne,growerSparkling,white].join('|'),
+      `${language}: Champagne and Grower Sparkling are the only sparkling headings`);
+    buttons()[0].click();
+    const englishName=entry=>entry.querySelector('.english-name')?.textContent??entry.dataset.name;
+    const champagnes=[...main.querySelectorAll('.wine')];
+    assert(main.querySelector('h2')?.textContent===champagne&&champagnes.length===5&&
+      ['Ruinart','Romain Hénin','Billecart-Salmon'].every((name,index)=>englishName(champagnes[index+1]).includes(name)),
+      `${language}: Champagne includes Hénin between Ruinart and Billecart-Salmon`);
+    const first=main.querySelector('.wine');
+    assert(!main.querySelector('.wine-ai-button'),`${language}: guest wine rows do not render Ask AI`);
+    const prices=[...first.querySelectorAll('.guest-price-line')].map(line=>line.textContent);
+    assert(prices.join('|')===(language==='en'?'Glass HK$268|Bottle HK$1,538':'杯裝 HK$268|原瓶 HK$1,538')
+      &&first.dataset.price.includes('$1,538')&&!first.dataset.price.includes('HK$'),
+      `${language}: guest rows label glass and bottle prices without changing the saved price`);
+    buttons()[1].click();
+    const entries=[...main.querySelectorAll('.wine')];
+    assert(main.querySelector('h2')?.textContent===growerSparkling&&entries.length===2
+      &&['Silver Heights','Wiston Estate'].every((name,index)=>englishName(entries[index]).includes(name)),
+      `${language}: Grower Sparkling lists only Silver Heights and Wiston Estate`);
+  }
+};
+
 window.runWineEntryUITests=()=>{
   const saved={C,totalSelections,lang,current,activeGroup,openCat,query:q.value,
     staff:localStorage.getItem(STAFF_SESSION_KEY)};
@@ -22,32 +55,7 @@ window.runWineEntryUITests=()=>{
       'Seasonal Selection appears in the Chinese heading and navigation');
     assert(!document.querySelector('.status a[href*=".pdf"]'),
       'The guest toolbar does not link to a PDF');
-    for(const [language,champagne,grower] of [['en','Champagne','Grower Champagne & Grower Sparkling'],
-      ['zh','香檳','小農香檳及氣泡酒']]){
-      lang=language;updateLanguageUI();openCat='';navR();
-      if(language==='en')assert(nav.querySelector('.navcat[data-cat="c2"] span').textContent==='Wine By The Glass',
-        'The English navigation uses the requested Wine By The Glass spelling');
-      nav.querySelector('.navcat[data-cat="c2"]').click();
-      const buttons=[...nav.querySelectorAll('.navsub[data-cat="c2"]')];
-      assert(buttons[0]?.textContent===champagne&&buttons[1]?.textContent===grower,
-        `${language}: Wine by the Glass lists Champagne and Grower Champagne & Grower Sparkling separately`);
-      buttons[0].click();
-      assert(main.querySelector('h2')?.textContent===champagne
-        &&main.querySelectorAll('.wine').length===4&&!main.textContent.includes('Wiston Estate'),
-        `${language}: Champagne opens only the four Champagne listings`);
-      const first=main.querySelector('.wine');
-      assert(!main.querySelector('.wine-ai-button'),`${language}: guest wine rows do not render Ask AI`);
-      const prices=[...first.querySelectorAll('.guest-price-line')].map(line=>line.textContent);
-      assert(prices.join('|')===(language==='en'?'Glass HK$268|Bottle HK$1,538':'杯裝 HK$268|原瓶 HK$1,538')
-        &&first.dataset.price.includes('$1,538')&&!first.dataset.price.includes('HK$'),
-        `${language}: guest rows label glass and bottle prices without changing the saved price`);
-      nav.querySelectorAll('.navsub[data-cat="c2"]')[1].click();
-      const entries=[...main.querySelectorAll('.wine')];
-      assert(main.querySelector('h2')?.textContent===grower
-        &&entries.length===2&&['Silver Heights','Wiston Estate'].every(name=>
-          entries.some(entry=>(entry.querySelector('.english-name')?.textContent??entry.dataset.name).includes(name))),
-        `${language}: The grower section opens both of its existing listings`);
-    }
+    runGrowerHeadingChecks(assert);
     lang='en';updateLanguageUI();current='c21';activeGroup='Spain';openCat='c21';navR();render();
     const region=[...main.querySelectorAll('.section')].find(section=>section.querySelector('h3')?.textContent==='Arlanza');
     assert(region?.textContent.includes('Cerro Cerezo')&&region.textContent.includes('$2,280'),
@@ -61,7 +69,6 @@ window.runWineEntryUITests=()=>{
       ['Charlopin Tissier','2023','$1,580',2],
       ['Amiot-Servelle','2021','$3,280',1],
       ['Cerro Cerezo','2021','$2,280',1],
-      ['Hamilton Russell','2025','$1,280',1],
       ['Annamaria Clementi','1980','$9,880',1],
       ['Ferrari','2015','$1,580',1],
       ['Jacques Carillon','2022','$2,480',2],

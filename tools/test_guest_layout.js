@@ -29,6 +29,7 @@ window.runGuestLayoutTests=async()=>{
     }});
     catalogueConnected=true;catalogueManager=false;updateStaffUI();
     assert(catalogueToolbar.hidden,'Guests cannot use the layout editor');
+    assert(!pageCategories().some(category=>category.id==='c1'),'Seasonal Selection is hidden from the default guest catalogue');
     catalogueManager=true;unlock();
     stockDatabase={ref:path=>path?{push:()=>({key:'layout-audit'})}:{async update(updates){
       writes++;
@@ -41,6 +42,9 @@ window.runGuestLayoutTests=async()=>{
     }}};
     open();
     assert(dialog.open&&ids(dialog,'li','category').slice(0,3).join()==='c0,c1,c2','Editor starts in the original guest order');
+    assert(nav.querySelector('[data-cat="c1"]')&&button('visibility','c1').textContent==='Restore',
+      'Staff can still see and restore the hidden Seasonal Selection');
+    button('visibility','c1').click();
     button('visibility','c0').click();
     button('up','c2').click();
     assert(!button('publish').disabled&&writes===0,'The draft is unpublished until confirmed');
@@ -72,6 +76,8 @@ window.runGuestLayoutTests=async()=>{
       'Concurrent edits do not overwrite a newer layout');
     conflict=false;button('reload').click();button('reset').click();button('publish').click();await flush();
     assert(live==='default','The original layout can be restored and published');
+    assert(!guestLayout.guestCategories().some(category=>category.id==='c1'),
+      'Resetting the guest layout hides Seasonal Selection again');
     const wine=C.find(category=>category.id==='c23').sections[0].items.find(item=>item.price);
     const sourceSection=C.find(category=>category.id==='c23').sections[0];
     const destination=C.find(category=>category.id==='c7').sections[0];
@@ -143,11 +149,14 @@ window.runGuestLayoutTests=async()=>{
       'The master-list item remains at its original price');
     window.featuredLayoutPdfFixture=guestLayout.guestCategories();
     button('reset').click();button('publish').click();await flush();
-    for(const id of ids(dialog,'li','category').slice(1))button('visibility',id).click();
+    for(const id of ids(dialog,'li','category').slice(1)){
+      const visibility=button('visibility',id);
+      if(visibility.textContent==='Hide')visibility.click();
+    }
     assert(button('visibility','c0').disabled,'The last visible category cannot be hidden');
     button('close').click();lockStaffMode();
-    assert(nav.querySelector('[data-cat="c0"]')&&guestLayout.guestCategories().length===C.length,
-      'Reset restores every category without changing the source catalogue');
+    assert(nav.querySelector('[data-cat="c0"]')&&guestLayout.guestCategories().length===C.length-1,
+      'Reset preserves the default guest visibility without changing the source catalogue');
     return {passed:checks.length,checks};
   }finally{
     guestLayout.close();

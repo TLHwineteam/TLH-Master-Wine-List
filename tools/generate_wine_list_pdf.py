@@ -83,15 +83,13 @@ INDEX_SUBCATEGORY_LABELS = {
     ("c12", "Friuli Venezia Giulia"): "Friuli-Venezia Giulia",
     ("c12", "Veneto"): "Veneto",
     ("c12", "Piemonte"): "Piedmont",
-    ("c12", "Liguria"): "Liguria",
-    ("c12", "Umbria"): "Central Italy",
+    ("c12", "Marche"): "Marche",
     ("c12", "Campania"): "Campania",
     ("c13", "Mosel"): "Germany",
     ("c13", "Rías Baixas"): "Spain",
     ("c13", "Kamptal"): "Austria",
     ("c14", "Alsace"): "Alsace",
     ("c14", "Bordeaux"): "Bordeaux",
-    ("c14", "Chablis"): "Burgundy",
     ("c14", "Loire Valley"): "Loire Valley",
     ("c14", "Rhone Valley"): "Rhone Valley",
     ("c15", "Chardonnay"): "Chardonnay, Riesling",
@@ -108,8 +106,6 @@ INDEX_SUBCATEGORY_LABELS = {
     ("c19", "Campania"): "Campania",
     ("c19", "Basilicata"): "Basilicata",
     ("c19", "Sardegna"): "Sardinia",
-    ("c20", "Graves"): "Bordeaux",
-    ("c20", "Marsannay"): "Burgundy",
     ("c20", "Beaujolais"): "Beaujolais",
     ("c20", "Loire Valley"): "Loire Valley",
     ("c20", "Northern Rhone"): "Rhone Valley",
@@ -132,8 +128,6 @@ REGIONAL_GROUP_STARTS = {
         "Friuli Venezia Giulia": None,
         "Veneto": None,
         "Piemonte": None,
-        "Liguria": None,
-        "Umbria": None,
         "Marche": None,
         "Campania": None,
     },
@@ -145,7 +139,6 @@ REGIONAL_GROUP_STARTS = {
     "c14": {
         "Alsace": None,
         "Bordeaux": None,
-        "Chablis": ("Burgundy", "勃艮第"),
         "Loire Valley": None,
         "Rhone Valley": None,
     },
@@ -167,8 +160,6 @@ REGIONAL_GROUP_STARTS = {
         "Sardegna": None,
     },
     "c20": {
-        "Graves": ("Bordeaux", "波爾多"),
-        "Marsannay": ("Burgundy", "勃艮第"),
         "Beaujolais": None,
         "Loire Valley": None,
         "Northern Rhone": ("Rhone Valley", "隆河谷"),
@@ -1197,6 +1188,12 @@ def category_rows(
     result: list[CatalogueRow] = []
     digestif_columns_active = False
     pending_headings: list[dict[str, Any]] = []
+    detail_regions = {
+        name: region
+        for region in category.get("regionalNavigation", [])
+        for name in region["sections"]
+    }
+    started_regions = set()
     for section in category["sections"]:
         if not section["items"]:
             if section.get("headingOnly"):
@@ -1211,8 +1208,20 @@ def category_rows(
             continuation_header = None
             digestif_columns_active = True
         group = regional_group(price_layout, section)
+        detail_region = detail_regions.get(section["name"])
+        if detail_region and detail_region["name"] not in started_regions:
+            started_regions.add(detail_region["name"])
+            group = (detail_region["name"], detail_region["nameZh"], True)
+        section_index_label = index_subcategory_label(price_layout, section["name"])
+        section_level = None
+        if include_index_entries:
+            if detail_region:
+                section_level = 2
+            elif not group and section_index_label:
+                section_level = 1
+        section_label = section.get("nameEn", section["name"])
         heading = (
-            escape(section["name"])
+            escape(section_label)
             if (not group or group[2]) and not section.get("hideHeading")
             else ""
         )
@@ -1230,15 +1239,8 @@ def category_rows(
                 heading,
                 section_style,
                 GOLD,
-                (
-                    1
-                    if include_index_entries
-                    and not group
-                    and index_subcategory_label(category.get("id", ""), section["name"])
-                    else None
-                ),
-                index_subcategory_label(category.get("id", ""), section["name"])
-                or section["name"],
+                section_level,
+                section_index_label or section_label,
             )
             if heading
             else None
@@ -1252,9 +1254,7 @@ def category_rows(
                     f" <font name='{styles['regional_section_zh'].fontName}'>"
                     f"{escape(group_name_zh)}</font>"
                 )
-            index_label = index_subcategory_label(
-                category.get("id", ""), section["name"]
-            )
+            index_label = group_name if detail_region else section_index_label
             regional_heading = framed_toc_heading(
                 group_text,
                 styles["regional_section"],
@@ -1399,6 +1399,9 @@ class GroupedIndex(TableOfContents):
                 if rows:
                     self.group_ends.append(rows)
                 style.add("LINEABOVE", (0, title_row), (-1, title_row), 0.45, GOLD)
+            elif level == 2:
+                style.add("TOPPADDING", (0, title_row), (-1, title_row), 2)
+                style.add("BOTTOMPADDING", (0, title_row), (-1, title_row), 2)
             rows = title_row + 1
         if rows:
             self.group_ends.append(rows)
@@ -1420,7 +1423,7 @@ class GroupedIndex(TableOfContents):
                 candidate = (1 + best[end][0], unused ** 2 + best[end][1])
                 if candidate < best[start]:
                     best[start], cuts[start] = candidate, end
-        if not cuts or not cuts[0]:
+        if not cuts or best[0][0] > count:
             return super().split(availWidth, availHeight)
 
         pages = []
@@ -1464,6 +1467,16 @@ def create_index(styles: dict[str, ParagraphStyle]) -> list[Any]:
             firstLineIndent=0,
             textColor=MUTED,
         ),
+        ParagraphStyle(
+            "IndexSubregion",
+            parent=styles["wine"],
+            fontSize=10.5,
+            leading=13,
+            leftIndent=1.2 * cm,
+            rightIndent=30,
+            firstLineIndent=0,
+            textColor=MUTED,
+        ),
     ]
     contents.dotsMinLevel = -1
     heading = Spacer(0, 0)
@@ -1503,7 +1516,7 @@ def add_category_group(
 ) -> None:
     for index, category in enumerate(catalogue):
         category_id = category.get("id")
-        # Keep the short Sparkling Wine list with Italian Sparkling when adjacent.
+        # Keep the short International Sparkling list with Italian Sparkling when adjacent.
         if category_id == "c26" and index and catalogue[index - 1].get("id") == "c8":
             continue
         rows = category_rows(category, styles, is_master)
@@ -1680,10 +1693,47 @@ def build_pdf(
     document.multiBuild(story)
 
 
+def champagne_section_name(item: dict[str, Any]) -> str:
+    name = normalize_wine_text(item.get("name"))
+    for pattern, section in (("rose", "Rose"), ("blanc de blancs", "Blanc de Blancs"),
+                             ("blanc de noirs", "Blanc de Noirs")):
+        if re.search(rf"\b{pattern}\b", name):
+            return section
+    return ("Non-Vintage" if normalize_wine_text(item.get("v")) in ("", "nv", "n v", "non vintage")
+            else "Vintage")
+
+
+def standalone_guest_catalogue(data: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    placements: dict[str, dict[str, list[dict[str, Any]]]] = {}
+    for category in data:
+        if category.get("mergeInto") and not category.get("guestHiddenByDefault"):
+            destination = placements.setdefault(category["mergeInto"], {})
+            for section in category["sections"]:
+                for item in section["items"]:
+                    destination.setdefault(champagne_section_name(item), []).append(item)
+    # Keep empty source categories to preserve the master-index boundary.
+    visible = []
+    for category in data:
+        if category.get("guestHiddenByDefault") or category.get("mergeInto"):
+            visible.append({**category, "sections": []})
+        elif destination := placements.get(category["id"]):
+            sections = category["sections"]
+            missing = destination.keys() - {section["name"] for section in sections}
+            if missing:
+                raise WineDataError(f"Missing Champagne sections: {', '.join(sorted(missing))}")
+            visible.append({**category, "sections": [
+                {**section, "items": [*section["items"], *destination.get(section["name"], [])]}
+                for section in sections
+            ]})
+        else:
+            visible.append(category)
+    return visible
+
+
 def main() -> None:
     args = parse_args()
     try:
-        data = load_wine_data(args.data)
+        data = standalone_guest_catalogue(load_wine_data(args.data))
         fonts = register_fonts(args.cjk_font)
         wine_count = count_distinct_wines(data)
         generated_at = datetime.now(HONG_KONG_TIME)

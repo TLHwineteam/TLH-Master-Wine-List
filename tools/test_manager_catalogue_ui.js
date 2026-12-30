@@ -2,7 +2,7 @@
 window.runCatalogueUITests=async()=>{
   const saved={catalogue,catalogueAuth,catalogueManager,catalogueConnected,catalogueError,
     current,activeGroup,openCat,lang,query:q.value,markedWines,updatedAt,updateDateUnavailable,
-    stockDatabase,staff:localStorage.getItem(STAFF_SESSION_KEY)};
+    stockDatabase,staffSession};
   const checks=[];
   const assert=(condition,message)=>{if(!condition)throw new Error(message);checks.push(message);};
   const copy=value=>JSON.parse(JSON.stringify(value));
@@ -41,6 +41,11 @@ window.runCatalogueUITests=async()=>{
     catalogue=new WineCatalogue(window.WINE_DATA,storage());
     catalogueAuth={currentUser:{uid:'isolated-test-manager',displayName:'Marco <manager>',email:'marco@example.test',
       getIdTokenResult:async()=>({claims:{name:'Marco <manager>',email:'marco@example.test'}})}};
+    const unlock=()=>{
+      staffSession={uid:catalogueAuth.currentUser.uid,name:'Marco',expires:Date.now()+60000};
+      updateStaffUI();
+    };
+    const lock=()=>{staffSession=null;updateStaffUI();};
     let historyCallback,holdHistory=false,denyHistory=false,historyOff=0;
     const historyRef={
       orderByChild(field){assert(field==='at','History query uses server time ordering');return this;},
@@ -57,8 +62,7 @@ window.runCatalogueUITests=async()=>{
       return historyRef;
     }};
     catalogueManager=true;catalogueConnected=true;catalogueError='';
-    localStorage.setItem(STAFF_SESSION_KEY,String(Date.now()+60000));
-    updateStaffUI();
+    unlock();
     catalogue.connect(ref,{canWrite:()=>catalogueManager&&catalogueConnected&&staffUnlocked(),
       getActor:async()=>({uid:'isolated-test-manager',displayName:'Marco <manager>',email:'marco@example.test'}),
       onChange:refreshCatalogue,onStatus:error=>{catalogueError=error?.message||'';updateCatalogueUI();}});
@@ -87,6 +91,34 @@ window.runCatalogueUITests=async()=>{
     assert(button.closest('.wine').querySelector('.name').textContent.includes('<wine>'),
       'Name is displayed as escaped text: '+button.closest('.wine').querySelector('.name').textContent);
     assert(!button.closest('.wine').querySelector('wine'),'Name cannot create an HTML element');
+    button.click();
+    catalogueDialog.querySelector('[name="editAmount"]').value='2530';
+    catalogueDialog.querySelector('form').requestSubmit();
+    await settle();
+    assert(other.find(key).item.price==='$2,530 · 375 ml'&&other.exportSource().includes('$2,530 · 375 ml'),
+      'Editing an added item reaches another client and export without removing the serving size');
+    const audit=Object.values(ref.audit).find(entry=>entry.action==='price');
+    assert(audit?.previous==='$2,380 · 375 ml'&&audit.item.price==='$2,530 · 375 ml',
+      'Price history preserves the old and new offer');
+    current='c0';refreshCatalogue();
+    main.querySelector('.catalogue-manage').click();
+    const offers=catalogueDialog.querySelectorAll('[name="editAmount"]');
+    assert(offers.length===2,'The featured listing has independent glass and carafe inputs');
+    offers[1].value='6380';
+    catalogueDialog.querySelector('form').requestSubmit();
+    await settle();
+    const featured=other.getData().find(category=>category.id==='c0').sections[0].items[0];
+    assert(featured.price==='Glass (100 mL) $1,880 · Carafe (375 mL) $6,380'&&
+      featured.priceZh==='杯裝（100毫升）$1,880 · 醒酒瓶（375毫升）$6,380',
+      'Only the edited carafe amount changes, in both languages');
+    const sakeCategory=catalogue.getData().find(value=>value.id==='c25');
+    const sakeSection=sakeCategory.sections.find(value=>value.name==='Hyogo');
+    const sake=sakeSection.items[0],sakeKey=catalogue.key(sakeCategory,sakeSection,sake);
+    await catalogue.setPrices(sakeKey,[2030],sake);
+    assert(other.find(sakeKey).item.v===''&&other.find(sakeKey).item.priceZh==='$2,030',
+      'Existing entries without a vintage or a separate Chinese price can still be repriced');
+    current='c23';refreshCatalogue();
+    button=[...main.querySelectorAll('.catalogue-manage')].find(value=>value.dataset.catalogueKey===key);
     const markedCount=markedWines.length;
     button.dispatchEvent(new KeyboardEvent('keydown',{key:'Enter',bubbles:true,cancelable:true}));
     assert(markedWines.length===markedCount,'Manage control does not trigger wine selection');
@@ -95,18 +127,18 @@ window.runCatalogueUITests=async()=>{
     await settle();
     assert(catalogue.find(key).item.catalogueHidden,'Hide action preserves manager entry');
     q.value='CATALOGUE UI TEST';
-    localStorage.removeItem(STAFF_SESSION_KEY);updateStaffUI();
+    lock();
     assert(main.querySelectorAll('.wine').length===0,'Customer search excludes the hidden item');
     assert(catalogueToolbar.hidden,'Customer mode hides the catalogue toolbar');
-    localStorage.setItem(STAFF_SESSION_KEY,String(Date.now()+60000));updateStaffUI();
+    unlock();
     assert(main.querySelector('.catalogue-hidden-label'),'Manager search identifies the hidden item');
     main.querySelector('.catalogue-manage').click();
     catalogueDialog.querySelector('[data-action="visibility"]').click();
     await settle();
     assert(!catalogue.find(key).item.catalogueHidden,'Restore action makes the item available');
-    localStorage.removeItem(STAFF_SESSION_KEY);updateStaffUI();
+    lock();
     assert(main.querySelectorAll('.wine').length===1,'Customer search sees a restored item');
-    localStorage.setItem(STAFF_SESSION_KEY,String(Date.now()+60000));updateStaffUI();
+    unlock();
     lang='zh';updateLanguageUI();render();updateCatalogueUI();
     assert(main.querySelector('.catalogue-manage').textContent==='管理酒款','Manager controls use Traditional Chinese');
     main.querySelector('.catalogue-manage').click();
@@ -127,8 +159,9 @@ window.runCatalogueUITests=async()=>{
       'Empty history explicitly explains that legacy changes are not backfilled');
     closeCatalogueHistory();holdHistory=false;
     catalogueToolbar.querySelector('[data-action="history"]').click();
-    assert(catalogueHistoryDialog.querySelectorAll('.catalogue-history-entry').length===4,
-      'All four catalogue actions appear in manager history');
+    assert(catalogueHistoryDialog.querySelectorAll('.catalogue-history-entry').length===7&&
+      catalogueHistoryDialog.textContent.includes('$2,380 · 375 ml → $2,530 · 375 ml'),
+      'Manager history shows price changes alongside the other catalogue actions');
     assert(catalogueHistoryDialog.textContent.includes('Marco <manager>')&&!catalogueHistoryDialog.querySelector('manager,wine'),
       'History safely escapes actor identities and deleted item snapshots');
     assert(catalogueHistoryDialog.querySelector('time[datetime]'),'History includes a readable timestamp and machine-readable date');
@@ -140,19 +173,19 @@ window.runCatalogueUITests=async()=>{
     assert(catalogueHistoryDialog.textContent.includes('酒單更新紀錄')&&catalogueHistoryDialog.textContent.includes('刪除'),
       'History headings and actions use Traditional Chinese');
     const lateHistory=historyCallback;
-    localStorage.removeItem(STAFF_SESSION_KEY);updateStaffUI();
+    lock();
     lateHistory({val:()=>copy(ref.audit)});
     assert(!catalogueHistoryDialog.open&&!catalogueHistoryDialog.textContent&&historyOff>0,
       'Manager lock detaches and clears private history, ignoring late callbacks');
-    localStorage.setItem(STAFF_SESSION_KEY,String(Date.now()+60000));updateStaffUI();
+    unlock();
     denyHistory=true;
     catalogueToolbar.querySelector('[data-action="history"]').click();
     assert(catalogueHistoryDialog.querySelector('[role="alert"]').textContent.includes('PERMISSION_DENIED <history>')&&
-      catalogueHistoryDialog.querySelector('[role="alert"]').textContent.includes('檢查紀錄讀取規則')&&
+      catalogueHistoryDialog.querySelector('[role="alert"]').textContent.includes('紀錄讀取規則')&&
       !catalogueHistoryDialog.querySelector('history'),'Private history read errors are visible and safely escaped');
     closeCatalogueHistory();denyHistory=false;
     lang='en';updateLanguageUI();current='c2';activeGroup=null;q.value='';updateStaffUI();navR();render();
-    assert(staffButton.textContent==='STAFF'&&staffButton.getAttribute('aria-label')==='Lock staff mode'
+    assert(staffButton.textContent==='Marco'&&staffButton.getAttribute('aria-label')==='Lock staff mode'
       &&!document.querySelector('canvas,.animation-dialog,[data-cat="animation-library"],.nav-capsule-orb'),
       'Launch manager mode uses the text lock button and does not mount legacy artwork');
     const vintage=main.querySelector('.wine[data-v="2018"] .vintage');
@@ -174,8 +207,7 @@ window.runCatalogueUITests=async()=>{
     stockDatabase=saved.stockDatabase;
     current=saved.current;activeGroup=saved.activeGroup;openCat=saved.openCat;lang=saved.lang;q.value=saved.query;
     markedWines=saved.markedWines;catalogueBusy=false;
-    if(saved.staff===null)localStorage.removeItem(STAFF_SESSION_KEY);
-    else localStorage.setItem(STAFF_SESSION_KEY,saved.staff);
+    staffSession=saved.staffSession;
     C=catalogue?catalogue.getData():window.WINE_DATA;totalSelections=countDistinctBottles();
     updatedAt=saved.updatedAt;updateDateUnavailable=saved.updateDateUnavailable;
     updateLanguageUI();updateStaffUI();navR();render();updateCatalogueUI();

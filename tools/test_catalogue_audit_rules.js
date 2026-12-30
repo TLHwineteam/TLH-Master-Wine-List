@@ -135,6 +135,24 @@ window.runCatalogueRuleTests=async()=>{
   assert(!allowed(apply(restored,deletion),event('restore','change','audit-4')),'Deleted markers cannot be restored by a forged client');
   assert(!allowed(legacy,hide,null),'Anonymous catalogue writes are denied');
   assert(!allowed(legacy,hide,{uid:'unlisted',displayName:'No',email:''}),'Non-allowlisted catalogue writes are denied');
+  const priceEdit=(auditId,previous,price,previousZh=previous,priceZh=price)=>({
+    'wineCatalogue/v1/prices/change':{key:'listing-key',price,priceZh,auditId},
+    'wineCatalogue/v1/updatedAt':{'.sv':'timestamp'},'wineCatalogue/v1/lastAuditId':auditId,
+    [`wineCatalogue/auditV1/${auditId}`]:{action:'price',key:'listing-key',targetId:'change',
+      targetType:'prices',actor,at:{'.sv':'timestamp'},previous,previousZh,
+      category:{id:'c10',title:'Test',titleZh:''},section:{name:'France',nameZh:''},
+      item:{...item,price,priceZh}}
+  });
+  const edit=priceEdit('audit-price','$100','$120');
+  assert(allowed(hidden,edit),'An audited price edit can update a temporarily hidden listing: '+allowed.failure);
+  assert(!allowed(hidden,edit,null),'Read-only guests cannot save prices');
+  const newPrices=apply(hidden,edit);
+  assert(allowed(newPrices,priceEdit('audit-next','$120','$130')),'Price edits accept the latest reviewed value');
+  assert(!allowed(newPrices,priceEdit('audit-stale','$100','$130')),'Stale price edits cannot overwrite a more recent price');
+  const unmatched=copy(edit);
+  unmatched['wineCatalogue/auditV1/audit-price'].item.priceZh='$115';
+  assert(!allowed(hidden,unmatched),'Both new price strings must match the audit');
+  assert(!allowed(apply(restored,deletion),edit),'Price edits are rejected for deleted listings');
   const layoutValue='v2:'+JSON.stringify({order:'default',removed:['c10'],titles:[['c1','Specials','精選']],
     moves:Array.from({length:20},(_,i)=>[`listing-key-${i}`,'c2','France'])});
   const layoutChange=(value,previous='default',id='layout-update')=>({

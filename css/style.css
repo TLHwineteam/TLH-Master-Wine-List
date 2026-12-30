@@ -132,6 +132,9 @@
 .subnav.show{display:block}
 .navsub{display:block!important;font-size:13px!important;padding:8px 10px!important;color:#cfcac3!important;white-space:normal;overflow-wrap:break-word}
 .navsub.active{background:rgba(182,135,53,.28)!important;color:#fff!important}
+.nav .nav-level-three{padding-block:3px;margin-block:0 6px}
+html .nav .nav-region{text-align:start;min-height:44px;font-size:14px!important}
+html.phone-compact-text .nav .nav-region{font-size:13px!important}
 .featured-star {
   color: #e6c477;
   margin-right: 6px;
@@ -677,6 +680,7 @@ body.site-disabled-active .remote-lock-overlay{
 .page-subcategory-close{flex:none;min-height:44px;padding:8px 12px;border:1px solid var(--line);border-radius:9px;background:transparent;color:inherit;cursor:pointer;font:inherit}
 .page-subcategory-list{min-height:0;overflow-y:auto;overscroll-behavior:contain;padding:6px}
 .page-subcategory-option{display:block;width:100%;min-height:44px;padding:12px;border:0;border-radius:9px;background:transparent;color:inherit;text-align:left;font:inherit;line-height:1.4;cursor:pointer}
+.page-subcategory-option.page-region-option{padding-inline-start:28px;font-size:.9em}
 .page-subcategory-option:hover,.page-subcategory-option[aria-current="page"]{background:rgba(182,135,53,.15)}
 .page-subcategory-popup button:focus-visible{outline:2px solid var(--gold);outline-offset:-2px}
 .page-thumb-page{
@@ -839,7 +843,8 @@ html:not(.manager-mode) .navgroup + .navgroup{margin-top:8px}
 html:not(.manager-mode) .nav .navcat{min-height:44px;border:1px solid #6d594688;background:#29241f}
 html:not(.manager-mode) .nav .navcat.active{background:var(--gold);color:#171411;border-color:#ffd992}
 html:not(.manager-mode) .nav .navcat.nav-featured{border-color:#b78a425c;
-  background:linear-gradient(115deg,#493522,#2d231a 68%);color:#ffe7b5;font-weight:700}
+  background:linear-gradient(115deg,#493522,#2d231a 68%);color:#ffe7b5;
+  box-shadow:0 0 8px var(--guest-feature-glow,rgba(228,168,183,.2))}
 html:not(.manager-mode) .nav .navcat.nav-featured.active{
   background:linear-gradient(110deg,#ffdfa0,#c79041 80%);color:#23180e;border-color:#ffd992}
 
@@ -925,6 +930,39 @@ html:not(.manager-mode) .status .search:focus{outline:2px solid #b68735;outline-
 .overview-bars li div{grid-column:1/-1;height:4px;background:linear-gradient(to right,#a77835 var(--share),#ede1ca var(--share));border-radius:3px}
 .overview-method{margin-bottom:0;padding-top:13px;border-top:1px solid #dbc8a7;color:#62513e}
 
+/* Guest typography */
+@font-face{
+  font-family:"Wine List Song";
+  src:local("STSongti-TC-Regular"),local("Songti TC Regular"),local("Songti TC"),local("Noto Serif TC Regular"),
+    url("../fonts/noto-serif-tc/Regular.ttf") format("truetype");
+  font-display:swap;
+}
+html:not(.manager-mode){
+  --guest-english-serif:Baskerville,"Iowan Old Style",Georgia,serif;
+  --guest-chinese-serif:"Wine List Song","PMingLiU",serif;
+  --guest-menu-serif:var(--guest-english-serif);
+}
+html[lang="zh-Hant-HK"]:not(.manager-mode){
+  --guest-menu-serif:var(--guest-chinese-serif);
+}
+html:not(.manager-mode) body{
+  font-family:var(--guest-menu-serif);
+}
+html:not(.manager-mode) :is(.side h1,.hero h2,.welcome-subtitle,.welcome-credit,
+  .page-thumb-title,.page-subcategory-header h2,.status .phone-font,.feature-image-fallback,
+  .wotm-vintage,.wotm-summary h2,.wotm-summary .english-name,.wotm-copy,
+  .guest-shortlist-header h2,.site-disabled-title,.remote-lock-title),
+html:not(.manager-mode) .status .search-capsule::before,
+html:not(.manager-mode) .status .search::placeholder{
+  font-family:inherit;
+}
+html:not(.manager-mode) [lang]:lang(en){
+  font-family:var(--guest-english-serif);
+}
+html:not(.manager-mode) [lang]:lang(zh-Hant){
+  font-family:var(--guest-chinese-serif);
+}
+
 /* Guest reading layout: catalogue rows rather than separate cards. */
 html:not(.manager-mode) .main{
   --reading-ink:#221d18;--reading-secondary:#514940;--reading-paper:#fffcf5;--reading-rule:#d9cebb;
@@ -974,6 +1012,47 @@ html:not(.manager-mode) .wine .price{font-variant-numeric:tabular-nums}
 .guest-save{margin-top:4px}
 .guest-save[aria-pressed=true]{background:#f4e3bf;color:#382911}
 .wotm-summary .guest-save{display:block;margin:10px auto 0}
+.wotm-guest-page{
+  min-height:calc(100svh - 160px);
+  display:flex;
+  flex-direction:column;
+  padding:clamp(18px,4vw,48px) clamp(12px,4vw,44px);
+  background:var(--reading-paper,var(--card));
+  border:1px solid var(--line);
+  border-radius:18px;
+}
+.wotm-guest-page .hero-wotm,
+.wotm-guest-page .wotm-feature{
+  background:none;
+  border:0;
+  box-shadow:none;
+  padding:0;
+  text-align:center;
+}
+.wotm-guest-page .hero-wotm{color:#78263d;margin-bottom:clamp(18px,4vw,34px)}
+.wotm-guest-page .hero-wotm span,.wotm-guest-page .wotm-summary h2 span{display:block}
+.wotm-guest-page .hero-wotm span+span{font-size:.77em;margin-top:.25em}
+.wotm-guest-page .wotm-feature{cursor:default}
+.wotm-guest-page .wotm-feature::before{content:none}
+.wotm-guest-page .wotm-grid{grid-template-columns:minmax(0,1fr);gap:clamp(16px,3vw,26px)}
+.wotm-guest-page .feature-media{width:min(45%,250px);min-height:0;margin:auto;padding:0;border:0;background:none;box-shadow:none}
+.wotm-guest-page .feature-media img{width:100%;max-width:none;max-height:250px;filter:none}
+.wotm-guest-page .wotm-summary h2{margin:0 auto;font-size:calc(clamp(21px,3vw,30px) * var(--font-scale))}
+.wotm-guest-page .wotm-summary h2 span+span{margin-top:.45em;font-size:.81em}
+.wotm-guest-page .wotm-copy{
+  display:grid;
+  gap:12px;
+  max-width:68ch;
+  margin:18px auto;
+  padding:0;
+  border:0;
+  text-align:center;
+}
+.wotm-guest-page .wotm-copy p{font-size:calc(15px * var(--font-scale));line-height:1.55}
+.wotm-guest-page .wotm-copy [lang="en"]{font-style:italic}
+.wotm-guest-page .wotm-prices{padding:0;background:none;border:0;text-align:center}
+.wotm-guest-page .legal{margin-top:auto;padding-top:20px;text-align:center}
+.wotm-guest-page .wotm-feature{margin-bottom:26px}
 .guest-save:focus-visible,#guest-shortlist-toggle:focus-visible,#guest-shortlist button:focus-visible{outline:2px solid #b68735;outline-offset:2px}
 #guest-save-notice{order:10;flex:0 0 100%;text-align:right;font-size:13px}
 #guest-shortlist{

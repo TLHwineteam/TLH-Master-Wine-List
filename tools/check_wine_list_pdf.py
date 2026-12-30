@@ -20,6 +20,7 @@ from generate_wine_list_pdf import (
     count_distinct_wines,
     first_feature,
     load_wine_data,
+    standalone_guest_catalogue,
     updated_date_for_file,
 )
 
@@ -113,7 +114,7 @@ def main() -> None:
         fail(f"missing or empty output: {path}")
 
     try:
-        wine_data = load_wine_data(args.data)
+        wine_data = standalone_guest_catalogue(load_wine_data(args.data))
         expected_count = count_distinct_wines(wine_data)
         expected_date = updated_date_for_file(args.data)
     except WineDataError as error:
@@ -143,10 +144,9 @@ def main() -> None:
 
     text = "\n".join(page_texts)
     for expected in (
-        "Seasonal Selection",
         "Index",
         "All prices are in HK$",
-        "Sparkling Wine",
+        "International Sparkling",
     ):
         if expected not in text:
             fail(f"expected text not found: {expected!r}")
@@ -205,10 +205,9 @@ def main() -> None:
         if line.strip()
     ]
     index_order = (
-        "Champagne - Connoisseur Collections",
         "Champagne",
         "Italian Sparkling",
-        "Sparkling Wine",
+        "International Sparkling",
         "White Wines - France",
         "White Wines - Italy",
         "White Wines - Europe",
@@ -228,10 +227,8 @@ def main() -> None:
         fail("index categories are not in the requested order")
     if "Ritz Cuvée" in index_lines:
         fail("Ritz Cuvée must be nested under Champagne, not a separate category")
-
-    # Catalogue edits may legitimately move category page numbers.
-    if not any("Sparkling Wine" in (page.extract_text() or "") for page in reader.pages):
-        fail("document is missing the Sparkling Wine category")
+    if "Champagne - Connoisseur Collections" in text:
+        fail("Connoisseur Collections must not have a separate page or index entry")
 
     champagne_pages = []
     for page in reader.pages:

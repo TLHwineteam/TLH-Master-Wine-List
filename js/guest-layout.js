@@ -1,6 +1,7 @@
 function createGuestLayout({categories,itemKey,title,text,escape,isStaff,canPublish,onChange,publish}){
   const key='wineListGuestLayout';
   const path='settings/guestLayout';
+  const sectionTitle=section=>text(section.nameEn??section.name,section.nameZh)||section.nameEn||section.name;
   const pattern=/^(?:-c[0-9]{1,3},)*c[0-9]{1,3}(?:,-?c[0-9]{1,3})*$/;
   const validOrder=value=>value==='default'||(typeof value==='string'&&value.length<=512&&pattern.test(value));
   const idPattern=/^c[0-9]{1,3}$/;
@@ -285,7 +286,7 @@ function createGuestLayout({categories,itemKey,title,text,escape,isStaff,canPubl
       const current=rows[index];
       const currentItem=records.get(current?.[0])?.item;
       const choices=[...records].filter(([key])=>!rows.some(([used],i)=>i!==index&&used===key))
-        .map(([key,{item,category,section}])=>[key,`${listingLabel(item)} · ${draftTitle(category)} / ${text(section.name,section.nameZh)||section.name} · ${text(item.price,item.priceZh)||item.price}`]);
+        .map(([key,{item,category,section}])=>[key,`${listingLabel(item)} · ${draftTitle(category)} / ${sectionTitle(section)} · ${text(item.price,item.priceZh)||item.price}`]);
       picker.innerHTML=`<strong>${escape(section)}</strong>
         ${mode==='price'?`<p>${escape(listingLabel(currentItem))}</p>`:
           `<label>${text('Find a source listing','搜尋來源酒款')}<input type="search" data-showcase-search></label>
@@ -356,11 +357,11 @@ function createGuestLayout({categories,itemKey,title,text,escape,isStaff,canPubl
       const featured=category.sections.flatMap(section=>section.items).find(item=>item.price);
       activePhoto=featured?.image||'';
       const wines=category.sections.flatMap(section=>section.items.filter(item=>item.price).map(item=>[
-        item.layoutSourceKey||itemKey(category,section,item),`${item.v||''} ${(text(item.name,item.nameZh)||item.name)} · ${text(section.name,section.nameZh)||section.name}`.trim()
+        item.layoutSourceKey||itemKey(category,section,item),`${item.v||''} ${(text(item.name,item.nameZh)||item.name)} · ${sectionTitle(section)}`.trim()
       ]));
       const targets=source.filter(target=>target.id!=='c0'&&!showcases.has(target.id)&&draft.some(row=>row.id===target.id&&!row.removed))
         .flatMap(target=>target.sections.map(section=>[JSON.stringify([target.id,section.name]),
-          `${draftTitle(target)} · ${text(section.name,section.nameZh)||section.name}`]));
+          `${draftTitle(target)} · ${sectionTitle(section)}`]));
       editor.innerHTML=`<h3>${escape(draftTitle(original))}</h3>
         <label>${text('English category name','英文分類名稱')}<input data-layout-field="en" maxlength="100" value="${escape(category.title)}"></label>
         <label>${text('Traditional Chinese category name','繁體中文分類名稱')}<input data-layout-field="zh" maxlength="100" value="${escape(category.titleZh||category.title)}"></label>

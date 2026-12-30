@@ -3,9 +3,24 @@
   const clone=value=>JSON.parse(JSON.stringify(value));
   const text=value=>typeof value==='string'&&value.trim().length>0;
   const STORAGE_KEY='wineListSharedCatalogueV1';
+  const amounts=value=>String(value??'').match(/(?:HK)?\$\s*\d[\d,]*/g)||[];
+  const amountValue=value=>Number(value.replace(/[^\d]/g,''));
+  const targetId=async key=>{
+    const digest=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(key));
+    return Array.from(new Uint8Array(digest),byte=>byte.toString(16).padStart(2,'0')).join('');
+  };
 
   class WineCatalogue{
     static storageKey=STORAGE_KEY;
+
+    static priceOffers(item){
+      const english=amounts(item.price),chinese=amounts(item.priceZh||item.price);
+      if(!english.length||english.length!==chinese.length||
+        english.some((offer,index)=>amountValue(offer)!==amountValue(chinese[index]))){
+        throw new Error('The English and Chinese price formats do not match.');
+      }
+      return english.map(amountValue);
+    }
 
     constructor(source,storage){
       this.source=clone(source);
@@ -46,6 +61,14 @@
         keys.add(change.key);
       }
       const ids=new Set();
+      const priceKeys=new Set();
+      if(state.prices!==undefined&&!Array.isArray(state.prices))throw new Error('Invalid saved price edits.');
+      for(const edit of state.prices||[]){
+        if(!text(edit?.key)||priceKeys.has(edit.key)||!text(edit.price)||!text(edit.priceZh)||
+          edit.price.length>500||edit.priceZh.length>500)throw new Error('Invalid saved price edit.');
+        WineCatalogue.priceOffers(edit);
+        priceKeys.add(edit.key);
+      }
       for(const addition of state.additions){
         const category=this.source.find(value=>value.id===addition?.categoryId);
         if(!category?.sections.some(section=>section.name===addition.sectionName)){
@@ -69,6 +92,7 @@
 
     getData(includeHidden=true,state=this.state){
       const changes=new Map(state.changes.map(change=>[change.key,change]));
+      const prices=new Map((state.prices||[]).map(edit=>[edit.key,edit]));
       return this.source.map(category=>({
         ...clone(category),
         sections:category.sections.map(section=>{
@@ -76,9 +100,14 @@
           const added=state.additions.filter(value=>value.categoryId===category.id&&value.sectionName===section.name&&
             !publishedIds.has(value.item.catalogueId));
           const items=[...section.items,...added.map(value=>value.item)].flatMap(original=>{
-            const item=clone(original),change=changes.get(this.key(category,section,item));
+            const item=clone(original),key=this.key(category,section,item),change=changes.get(key);
             if(change?.deleted)return [];
             if(change)item.catalogueHidden=change.hidden;
+            const edit=prices.get(key);
+            if(edit){
+              item.price=edit.price;
+              item.priceZh=edit.priceZh;
+            }
             if(!item.catalogueHidden)delete item.catalogueHidden;
             return includeHidden||!item.catalogueHidden?[item]:[];
           });
@@ -91,7 +120,8 @@
       const remote=value||{};
       const state={
         version:1,updatedAt:remote.updatedAt?new Date(remote.updatedAt).toISOString():null,
-        changes:Object.values(remote.changes||{}),additions:Object.values(remote.additions||{})
+        changes:Object.values(remote.changes||{}),additions:Object.values(remote.additions||{}),
+        prices:Object.values(remote.prices||{})
       };
       this.validateState(state);
       return state;
@@ -214,9 +244,35 @@
       await this.change(key,false,true,this.find(key));
     }
 
+    async setPrices(key,values,expected){
+      const location=this.find(key),{item}=location;
+      if(item.price!==expected.price||item.priceZh!==expected.priceZh){
+        throw new Error('These prices changed. Reopen the item to see the latest prices.');
+      }
+      const original=WineCatalogue.priceOffers(item);
+      if(values.length!==original.length||values.some(value=>!Number.isSafeInteger(value)||value<1||value>100000000)){
+        throw new Error('Enter a whole HK dollar amount from 1 to 100,000,000 for each offer.');
+      }
+      if(values.every((value,index)=>value===original[index]))throw new Error('No price amounts changed.');
+      const replace=template=>{
+        let index=0;
+        return template.replace(/((?:HK)?\$\s*)\d[\d,]*/g,(match,prefix)=>{
+          const i=index++;
+          return values[i]===original[i]?match:prefix+values[i].toLocaleString('en-US');
+        });
+      };
+      const price=replace(item.price),priceZh=replace(item.priceZh||item.price);
+      if(price.length>500||priceZh.length>500)throw new Error('The saved price text is too long.');
+      const id=await targetId(key);
+      await this.write({['prices/'+id]:{key,price,priceZh}},{
+        action:'price',key,targetId:id,targetType:'prices',
+        previous:item.price,previousZh:item.priceZh||item.price,
+        ...this.snapshot({...location,item:{...item,price,priceZh}})
+      });
+    }
+
     async change(key,hidden,deleted,location){
-      const digest=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(key));
-      const id=Array.from(new Uint8Array(digest),byte=>byte.toString(16).padStart(2,'0')).join('');
+      const id=await targetId(key);
       await this.write({['changes/'+id]:{key,hidden,deleted}},{
         action:deleted?'delete':hidden?'hide':'restore',key,targetId:id,targetType:'changes',
         ...this.snapshot(location)
