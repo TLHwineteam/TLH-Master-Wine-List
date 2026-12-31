@@ -52,9 +52,6 @@
   }
 
   .side {
-    position:relative;
-    width:100%;
-    inset:auto;
     padding:16px;
   }
 
@@ -458,10 +455,15 @@ html .navsub{
   .navcat{grid-template-columns:minmax(0,1fr) 18px;gap:6px}
 }
 
-/* At very narrow effective widths, stack the index instead of crushing it */
-@media (max-width:600px){
+/* At narrow widths, keep the index in a separate overlay. */
+@media (max-width:600px), (orientation:landscape) and (max-height:500px) and (pointer:coarse){
   .app{display:block}
-  .side{position:relative;width:100%;inset:auto}
+  .side{
+    z-index:26;width:min(350px,calc(100% - 44px));
+    top:env(safe-area-inset-top,0px);bottom:env(safe-area-inset-bottom,0px);
+    overscroll-behavior:contain;touch-action:pan-y pinch-zoom;
+    padding-inline-start:max(14px,env(safe-area-inset-left,0px));
+  }
   .shell{width:100%}
 }
 @media (min-width:601px) and (max-width:900px){
@@ -640,7 +642,8 @@ body.site-disabled-active .remote-lock-overlay{
   align-items:center;
   gap:8px;
   overflow-x:auto;
-  overscroll-behavior-x:contain;
+  overscroll-behavior:contain;
+  touch-action:pan-x pinch-zoom;
   padding:5px max(12px,env(safe-area-inset-right,0px)) max(5px,env(safe-area-inset-bottom,0px)) max(12px,env(safe-area-inset-left,0px));
   border-top:1px solid rgba(230,196,119,.42);
   background:rgba(23,20,17,.94);
@@ -725,25 +728,20 @@ body.site-disabled-active .remote-lock-overlay{
 .page-thumb:focus-visible{outline:2px solid #e6c477;outline-offset:3px}
 @media (min-width:601px) and (max-width:900px){:root{--sidebar-width:300px}}
 @media (min-width:901px) and (max-width:1400px){:root{--sidebar-width:320px}}
-@media (max-width:600px){
-  .nav-toggle{left:auto;right:max(0px,env(safe-area-inset-right,0px))}
-  .navigation-hidden .nav-toggle{left:0;right:auto}
+@media (max-width:600px), (orientation:landscape) and (max-height:500px) and (pointer:coarse){
+  .nav-toggle,.navigation-hidden .nav-toggle{left:auto;right:max(0px,env(safe-area-inset-right,0px))}
+  .nav-toggle::before{inset:-5px 0 -5px -26px}
   .page-strip{min-height:58px;gap:6px;padding-left:max(8px,env(safe-area-inset-left,0px));padding-right:max(8px,env(safe-area-inset-right,0px))}
   .page-thumb{width:82px;height:44px;flex-basis:82px}
   .page-thumb-page{min-height:30px;padding:3px 4px}
   .page-thumb-title{font-size:8px}
-  .navigation-hidden .side{position:fixed;width:100%;inset:0 auto 0 0}
   .navigation-hidden .main{padding-bottom:88px}
   .status,.status.has-marker{top:0;height:calc(57px + env(safe-area-inset-top,0px));padding:env(safe-area-inset-top,0px) max(16px,env(safe-area-inset-right,0px)) 0 max(16px,env(safe-area-inset-left,0px))}
   html{scroll-padding-top:calc(57px + env(safe-area-inset-top,0px))}
-}
-@media (max-width:600px){
-  .navigation-hidden .main{padding-left:calc(var(--nav-toggle-width) + .5cm + env(safe-area-inset-left,0px))}
+  .app .main{padding-right:calc(var(--nav-toggle-width) + .5cm + env(safe-area-inset-right,0px))}
 }
 @media (orientation:landscape) and (max-height:500px) and (pointer:coarse){
-  .navigation-hidden .nav-toggle{left:max(0px,env(safe-area-inset-left,0px))}
-  .navigation-hidden .shell{width:calc(100% - var(--nav-toggle-width) - .5cm - env(safe-area-inset-left,0px));margin-left:calc(var(--nav-toggle-width) + .5cm + env(safe-area-inset-left,0px))}
-  .navigation-hidden .main{padding-left:0}
+  .app .main{padding-left:max(18px,env(safe-area-inset-left,0px))}
   .page-strip{padding-left:max(12px,env(safe-area-inset-left,0px));padding-right:max(12px,env(safe-area-inset-right,0px))}
   .status,.status.has-marker{top:env(safe-area-inset-top,0px);height:calc(48px + env(safe-area-inset-top,0px));padding-top:env(safe-area-inset-top,0px);padding-left:max(18px,env(safe-area-inset-left,0px));padding-right:max(18px,env(safe-area-inset-right,0px))}
 }
@@ -883,12 +881,11 @@ html:not(.manager-mode) .status .search:focus{outline:2px solid #b68735;outline-
 @media(min-width:900px){
   .status .search-capsule:focus-within{flex-basis:22rem}
 }
-@media(max-width:600px){
+@media (max-width:600px), (orientation:landscape) and (max-height:500px) and (pointer:coarse){
   .app,.navigation-hidden .app{display:grid;grid-template-columns:minmax(0,1fr)}
   .app .shell{display:contents}
   .shell > .status{grid-area:1/1}
-  .app .side{grid-area:2/1}
-  .shell > .main{grid-area:3/1}
+  .shell > .main{grid-area:2/1}
   .shell > .status{padding-inline:max(8px,env(safe-area-inset-left,0px)) max(8px,env(safe-area-inset-right,0px))}
   .toolbar-controls{justify-content:center;--toolbar-gap:6px;margin-inline:auto}
   .status .search-capsule{--search-label-size:12px;--search-padding:8px}

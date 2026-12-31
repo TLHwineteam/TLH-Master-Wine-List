@@ -162,9 +162,15 @@ const brandName=document.querySelector('#brand-name'),wineListTitle=document.que
 const navToggle=document.querySelector('#nav-toggle');
 const pageStrip=document.querySelector('#page-strip');
 let pageNavigationReady=false;
+let pageStripCategory;
 const welcomeCover=document.querySelector('#welcome-cover');
 const NAVIGATION_HIDDEN_STORAGE_KEY='wineListNavigationHidden';
-let navigationHidden=localStorage.getItem(NAVIGATION_HIDDEN_STORAGE_KEY)==='true';
+const narrowNavigation=matchMedia('(max-width:600px), (orientation:landscape) and (max-height:500px) and (pointer:coarse)');
+function defaultNavigationHidden(){
+  const saved=localStorage.getItem(NAVIGATION_HIDDEN_STORAGE_KEY);
+  return saved===null?narrowNavigation.matches:saved==='true';
+}
+let navigationHidden=defaultNavigationHidden();
 const PAGE_SWIPE_MIN_DISTANCE=42;
 const PAGE_SWIPE_INTENT_DISTANCE=8;
 let pageSwipeStart=null;
@@ -180,6 +186,7 @@ function updateNavigationToggle(){
   renderPageStrip();
 }
 navToggle.addEventListener('click',()=>{navigationHidden=!navigationHidden;localStorage.setItem(NAVIGATION_HIDDEN_STORAGE_KEY,String(navigationHidden));updateNavigationToggle();});
+narrowNavigation.addEventListener('change',()=>{navigationHidden=defaultNavigationHidden();updateNavigationToggle();});
 let lang=localStorage.getItem('wineListLanguage')==='zh'?'zh':'en';
 const searchCapsule=q.closest('.search-capsule');
 const compactSearch=matchMedia('(max-width:600px), (max-height:500px) and (any-pointer:coarse)');
@@ -944,9 +951,10 @@ function renderPageStrip(){
   // Language setup runs before category groups and popup controls are initialized.
   if(!pageNavigationReady)return;
   cancelPageLongPress();closePageSubcategories(false);
-  if(!show)return;
+  if(!show){pageStripCategory=undefined;return;}
   pageStrip.setAttribute('aria-label',lang==='zh'?(staffUnlocked()?'酒單及動畫收藏頁面':'葡萄酒酒單頁面'):
     (staffUnlocked()?'Wine list and animation library pages':'Wine list pages'));
+  const scrollLeft=pageStrip.scrollLeft;
   pageStrip.innerHTML=pageCategories().map((category,index)=>{
     const active=category.id===current,hasChildren=navChildren(category).length>0;
     const hint=hasChildren?(lang==='zh'?'；長按可選擇子分類':'; hold for subcategories'):'';
@@ -957,9 +965,16 @@ function renderPageStrip(){
       <span class="page-thumb-number">${index+1}</span>
     </button>`;
   }).join('');
-  pageStrip.querySelectorAll('.page-thumb').forEach(button=>{
-    if(button.dataset.category===current)button.scrollIntoView({block:'nearest',inline:'nearest'});
-  });
+  pageStrip.scrollLeft=scrollLeft;
+  if(pageStripCategory!==current){
+    const active=pageStrip.querySelector('.page-thumb.active')?.getBoundingClientRect();
+    const strip=pageStrip.getBoundingClientRect();
+    if(active){
+      if(active.left<strip.left)pageStrip.scrollLeft+=active.left-strip.left;
+      else if(active.right>strip.right)pageStrip.scrollLeft+=active.right-strip.right;
+    }
+    pageStripCategory=current;
+  }
 }
 pageStrip.addEventListener('pointerdown',event=>{
   cancelPageLongPress();pageClickSuppressed=null;
